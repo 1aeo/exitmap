@@ -145,6 +145,11 @@ def test_new_circuit_passes_first_hop(handler):
     assert first_hop in process.call_args.kwargs["args"]
 
 
+def test_shutdown_passes_stats_to_teardown(handler):
+    handler.shutdown()
+    handler.module.teardown.assert_called_with(stats=handler.stats)
+
+
 def test_new_circuit_ignores_conflux_legs(handler):
     handler.exit_destinations[EXIT_RELAY] = set()
     # The exit relay of a leg may or may not be one which we scan.
