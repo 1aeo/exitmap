@@ -499,3 +499,17 @@ def test_no_module_process_started_once_shutdown_began(handler):
         callback.join(5)
     assert not callback.is_alive()
     process.return_value.start.assert_not_called()
+
+
+def test_module_call_passes_first_hop():
+    probe = Mock()
+    eventhandler.module_call(
+        Mock(), probe, "23", 9050, None, None, None, None, None, "A" * 40
+    )
+    assert "A" * 40 == probe.call_args.kwargs["first_hop"]
+
+
+def test_new_circuit_passes_first_hop(handler):
+    handler.exit_destinations[EXIT_RELAY] = set()
+    process = new_circuit(handler, "42 BUILT %s PURPOSE=GENERAL" % OUR_PATH)
+    assert FIRST_HOP in process.call_args.kwargs["args"]
