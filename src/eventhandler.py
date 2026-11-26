@@ -316,13 +316,12 @@ class EventHandler(object):
 
             # Did all circuits either build or fail?
             circs_done = ((self.stats.failed_circuits +
-                           self.stats.successful_circuits) ==
+                           self.stats.successful_circuits) >=
                           self.stats.total_circuits)
 
-            # Was every built circuit attached to a stream?
+            # Did the module finish for every built circuit?
             streams_done = (self.stats.finished_streams >=
-                            (self.stats.successful_circuits -
-                             self.stats.failed_circuits))
+                            self.stats.successful_circuits)
 
             log.debug("failedCircs=%d, builtCircs=%d, totalCircs=%d, "
                       "finishedStreams=%d",
@@ -366,7 +365,6 @@ class EventHandler(object):
                                    self.stats.successful_circuits)
                     self.stats.failed_circuits += circuits
                     modules = max(0, self.stats.successful_circuits -
-                                  self.stats.failed_circuits -
                                   self.stats.finished_streams)
                     self.stats.finished_streams += modules
                 log.warning("No message on the IPC queue for %d seconds.  No "
@@ -440,6 +438,14 @@ class EventHandler(object):
                       "build flags %s.", circ_event.status, circ_event.id,
                       circ_event.purpose,
                       ",".join(circ_event.build_flags or ["none"]))
+            return
+
+        # A circuit which we did not create for this module, e.g. one of an
+        # earlier module which Tor reports after wait() gave up on it.
+        if (circ_event.status in [CircStatus.BUILT] and
+                circ_event.path[-1][0] not in self.exit_destinations):
+            log.debug("Ignoring circuit %s which we did not create.",
+                      circ_event.id)
             return
 
         with self.check_finished_lock:
