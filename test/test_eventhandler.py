@@ -5,6 +5,8 @@ from unittest.mock import Mock, patch
 
 import pytest
 import stem.response
+from stem import CircPurpose
+from stem import CircStatus
 
 sys.path.insert(0, 'src/')
 import eventhandler
@@ -35,6 +37,40 @@ def new_circuit(handler, content):
     with patch.object(eventhandler.multiprocessing, "Process") as process:
         handler.new_circuit(event)
     return process
+
+
+def test_check_finished_waits_for_modules(handler):
+    handler.stats.total_circuits = 3
+    handler.stats.failed_circuits = 1
+    handler.stats.successful_circuits = 2
+    handler.stats.finished_streams = 1
+    handler.check_finished()
+    assert not handler.finished_event.is_set()
+
+    handler.stats.finished_streams = 2
+    handler.check_finished()
+    assert handler.finished_event.is_set()
+
+
+def test_check_finished_more_circuits_than_expected(handler):
+    handler.stats.total_circuits = 1
+    handler.stats.failed_circuits = 1
+    handler.stats.successful_circuits = 1
+    handler.stats.finished_streams = 1
+    handler.check_finished()
+    assert handler.finished_event.is_set()
+
+
+def test_new_circuit_ignores_other_circuits(handler):
+    exit_relay = "A" * 40
+    handler.exit_destinations[exit_relay] = set()
+    for last_hop, successful_circuits in [("B" * 40, 0), (exit_relay, 1)]:
+        circ_event = Mock(status=CircStatus.BUILT,
+                          purpose=CircPurpose.GENERAL, build_flags=None,
+                          path=[("C" * 40, "foo"), (last_hop, "bar")])
+        with patch.object(eventhandler.multiprocessing, "Process"):
+            handler.new_circuit(circ_event)
+        assert successful_circuits == handler.stats.successful_circuits
 
 
 def test_shutdown_controller_not_alive(handler):
