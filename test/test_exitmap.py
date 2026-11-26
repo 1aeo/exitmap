@@ -65,6 +65,21 @@ def test_parser_idle_timeout(monkeypatch, tmp_path, capsys):
         assert "argument --idle-timeout" in capsys.readouterr().err
 
 
+def test_parse_cmd_args_config_booleans(tmp_path, monkeypatch):
+    config_file = tmp_path / "exitmaprc"
+    config_file.write_text("[Defaults]\nbad_exits = false\nall_exits = true\n")
+    monkeypatch.setattr(
+        sys, "argv", ["exitmap.py", "-f", str(config_file), "checktest"]
+    )
+    parsed_args = exitmap.parse_cmd_args()
+    assert parsed_args.bad_exits is False
+    assert parsed_args.all_exits is True
+
+    config_file.write_text("[Defaults]\nbad_exits = foo\n")
+    with pytest.raises(SystemExit):
+        exitmap.parse_cmd_args()
+
+
 def test_select_exits(args, modules):
     for module in ["checktest"]:  # modules:
         exits = exitmap.select_exits(args, modules)
