@@ -513,3 +513,8 @@ def test_new_circuit_passes_first_hop(handler):
     handler.exit_destinations[EXIT_RELAY] = set()
     process = new_circuit(handler, "42 BUILT %s PURPOSE=GENERAL" % OUR_PATH)
     assert FIRST_HOP in process.call_args.kwargs["args"]
+
+
+def test_shutdown_passes_stats_to_teardown(handler):
+    handler.shutdown()
+    handler.module.teardown.assert_called_with(stats=handler.stats)

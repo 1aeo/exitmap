@@ -122,7 +122,7 @@ def test_run_module_teardown_without_exits(args, stats_obj, monkeypatch):
     monkeypatch.setattr(exitmap, "select_exits", lambda args, module: {})
     with pytest.raises(exitmap.error.ExitSelectionError):
         exitmap.run_module("mock", args, Mock(), 9050, stats_obj)
-    module.teardown.assert_called_once()
+    module.teardown.assert_called_once_with(stats=stats_obj)
 
 
 def test_run_module_which_cannot_be_loaded(args, stats_obj):
