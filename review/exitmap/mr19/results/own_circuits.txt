@@ -1,0 +1,11 @@
+### d02f923 (upstream main)
+1. Tor keeps our timed-out circuit 5 and reports it as failed again; our circuit 6 is still being built.
+  scan done: True (failed 2, built 0, of 2 circuits)
+2. Tor builds a conflux leg, then our circuit 8 is built and its module reports back.
+  new_circuit() raised KeyError: 'EEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEE'
+  scan done: False (failed 0, built 2, of 1 circuits)
+### 697c1e9 Count only our own circuits, and each only once
+1. Tor keeps our timed-out circuit 5 and reports it as failed again; our circuit 6 is still being built.
+  scan done: False (failed 1, built 0, of 2 circuits)
+2. Tor builds a conflux leg, then our circuit 8 is built and its module reports back.
+  scan done: True (failed 0, built 1, of 1 circuits)

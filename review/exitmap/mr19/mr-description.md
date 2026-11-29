@@ -1,0 +1,9 @@
+`new_circuit()` counts every event in which Tor reports a circuit as built or failed. That includes the events of circuits which Tor builds on its own (conflux legs, predicted circuits, directory tunnels) and, since Tor 0.4.9.14, a second report about one of our circuits whose first hop did not answer in time. A scan can then end before all our circuits are built or failed, or never end, and a conflux leg to an exit relay which is not scanned raises a `KeyError` in `new_circuit()`. #ISSUE has the details, what we saw on the Tor network, and a reproducer without Tor.
+
+Ignore the events of circuits whose purpose is not `GENERAL` or which have build flags. Tor's own circuits all have another purpose or build flags. Ours, created with `EXTENDCIRCUIT` and a path, have neither. When Tor keeps one of ours after a timeout, it reports it as failed before it changes its purpose to `MEASURE_TIMEOUT`, so the circuit is counted once. This also keeps exitmap from starting a module process for a circuit which Tor closes as soon as it is built.
+
+The new tests feed `new_circuit()` CIRC events as stem parses them. Four of the five fail on `main`: a `KeyError`, a module process started for Tor's circuit, a timed-out circuit counted as failed twice, and a module process started for a circuit which Tor closes. The fifth checks that our circuits are still counted and probed. The tests and flake8 pass with Python 3.10 to 3.13. !62 adds `test/test_eventhandler.py` too, so whichever is merged second needs a small rebase.
+
+Not changed here: if Tor creates a circuit but then rejects the `EXTENDCIRCUIT` (e.g. because a connection to the first hop failed shortly before), `iter_exit_relays()` counts the error, and `update_circs()` counts the failure which Tor reports for that circuit as well.
+
+Closes #ISSUE.
