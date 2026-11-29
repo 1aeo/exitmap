@@ -29,6 +29,7 @@ import queue
 import stem
 from stem import StreamStatus
 from stem import CircStatus
+from stem import CircPurpose
 
 import error
 import torsocks
@@ -392,6 +393,17 @@ class EventHandler(object):
         """
         Invoke a new probing module when a new circuit becomes ready.
         """
+
+        # Count only our circuits, and each only once: Tor's own circuits have
+        # another purpose or build flags, and if Tor keeps one of ours after
+        # reporting it as failed, it gives it another purpose.
+        if (circ_event.purpose != CircPurpose.GENERAL or
+                circ_event.build_flags):
+            log.debug("Ignoring %s event of circuit %s with purpose %s and "
+                      "build flags %s.", circ_event.status, circ_event.id,
+                      circ_event.purpose,
+                      ",".join(circ_event.build_flags or ["none"]))
+            return
 
         self.stats.update_circs(circ_event)
         self.check_finished()
