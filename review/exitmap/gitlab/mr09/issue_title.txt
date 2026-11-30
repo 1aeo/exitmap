@@ -1,0 +1,1 @@
+-e/--exit and -E/--exit-file do not accept lowercase fingerprints
