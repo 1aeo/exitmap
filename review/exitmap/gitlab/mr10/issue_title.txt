@@ -1,0 +1,1 @@
+Boolean options in the config file are always true

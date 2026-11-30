@@ -1,0 +1,1 @@
+An empty --exit-file makes exitmap scan all exit relays
