@@ -1,0 +1,28 @@
+Mutants of the condition in new_circuit(), each run against
+test/test_eventhandler.py with Python 3.13 and stem 1.8.2, on the branch
+for upstream (697c1e9, on d02f923) and on our main with mr19 (e842f99, on
+ffdda25):
+
+  if (circ_event.purpose != CircPurpose.GENERAL or
+          circ_event.build_flags):
+
+mutant              failing tests (the same on both)
+no filter           ignores_conflux_legs, ignores_other_tor_circuits,
+                    counts_timed_out_circuits_once,
+                    does_not_probe_timed_out_circuits
+purpose only        ignores_other_tor_circuits
+flags only          counts_timed_out_circuits_once,
+                    does_not_probe_timed_out_circuits
+and instead of or   ignores_other_tor_circuits, counts_timed_out_circuits_once,
+                    does_not_probe_timed_out_circuits
+only BUILT events   ignores_other_tor_circuits, counts_timed_out_circuits_once
+only FAILED events  ignores_conflux_legs, ignores_other_tor_circuits,
+                    does_not_probe_timed_out_circuits
+
+Every mutant is caught by at least one test, on both branches.
+test_new_circuit_probes_our_circuits passes with and without the patch: it
+checks that our circuits are still counted and probed.
+
+On our main, mr18's test_nothing_counted_after_giving_up fails when mr18's
+check in new_circuit() is removed, so setting purpose=GENERAL on its Mock
+events keeps it meaningful.

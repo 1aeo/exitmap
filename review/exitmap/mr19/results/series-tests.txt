@@ -1,0 +1,28 @@
+Each commit of the rebuilt phase1-upstream (mr19 4th) and mr18 on top: tests and flake8 with Python 3.13; the tip and mr18 with 3.10 to 3.13.
+9e8c8ab Preserve non-zero exit status and exceptions in bin/exitmap | 28 passed, 1 warning in 16.12s  | flake8 0
+b56db8b Terminate scan early when Tor controller disconnects | 31 passed, 1 warning in 16.35s  | flake8 0
+6ca553c Bound queue-reader shutdown in EventHandler | 31 passed, 1 warning in 16.18s  | flake8 0
+935bf61 Count only our own circuits, and each only once | 36 passed, 1 warning in 16.80s  | flake8 0
+b18155d Do not fork module processes while a log message is written | 36 passed, 1 warning in 17.00s  | flake8 0
+d76805f Stop waiting for module processes which never report back | 38 passed, 1 warning in 16.32s  | flake8 0
+ee62df0 Fix scan completion accounting in EventHandler | 41 passed, 1 warning in 17.02s  | flake8 0
+1d4fd34 Do not scan all exit relays if the exit file is empty | 42 passed, 1 warning in 19.25s  | flake8 0
+0854c01 Accept lowercase fingerprints for -e/--exit and -E/--exit-fi | 43 passed, 1 warning in 24.04s  | flake8 0
+7feeea4 Parse boolean options from exitmaprc as booleans | 44 passed, 1 warning in 26.60s  | flake8 0
+a74422b Track and log failed circuits by exit relay fingerprint | 46 passed, 1 warning in 25.86s  | flake8 0
+62d32dc Add --reliable-first-hop option using filtered guard selecti | 49 passed, 1 warning in 30.65s  | flake8 0
+fed5bf4 Call module's teardown() if no exit relays are selected | 50 passed, 1 warning in 27.72s  | flake8 0
+166e9e3 Pass circuit first_hop fingerprint to module probe() | 52 passed, 1 warning in 26.78s  | flake8 0
+c04eaa6 Pass scan statistics to module teardown() | 53 passed, 1 warning in 27.07s  | flake8 0
+b3429a3 Reap terminated module processes during EventHandler shutdow | 54 passed, 1 warning in 28.81s  | flake8 0
+07ae9a9 Close Tor controller when --first-hop is absent from consens | 54 passed, 1 warning in 25.59s  | flake8 0
+cf8a081 Count nothing once the scan of a module is over | 55 passed, 1 warning in 26.11s  | flake8 0
+07ae9a9 venv3.10: 54 passed, 1 warning in 40.91s 
+07ae9a9 venv3.11: 54 passed, 1 warning in 29.56s 
+07ae9a9 venv3.12: 54 passed, 1 warning in 30.24s 
+cf8a081 venv3.10: 55 passed, 1 warning in 39.80s 
+cf8a081 venv3.11: 55 passed, 1 warning in 30.26s 
+cf8a081 venv3.12: 55 passed, 1 warning in 31.67s 
+
+These runs were made on the commits before mr02's and mr18's messages were reworded; the
+re-created commits from mr02 on have the same trees: f5a933d -> ee62df0, 08dd083 -> 1d4fd34, e098d01 -> 0854c01, bef50d2 -> 7feeea4, f0f0c6b -> a74422b, 85b1929 -> 62d32dc, 9af1f2b -> fed5bf4, a319bc1 -> 166e9e3, 8fc4711 -> c04eaa6, 04b2743 -> b3429a3, acb1459 -> 07ae9a9, f4f9456 -> cf8a081.
