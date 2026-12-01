@@ -361,3 +361,51 @@ def test_shutdown_never_waits_for_feeder_at_exit(handler):
         handler.shutdown()
     cancel.assert_called_once_with()
     assert not handler.failed
+
+
+def test_shutdown_after_exception(handler):
+    handler.controller.is_alive.return_value = True
+    with patch.object(handler.queue, "put") as put, \
+            patch.object(handler.queue_thread, "join") as join:
+        handler.shutdown(aborted=True)
+    # No request to Tor, and no wait for the thread reading from the queue.
+    handler.controller.remove_event_listener.assert_not_called()
+    put.assert_not_called()
+    join.assert_not_called()
+
+
+def test_nothing_counted_once_shutdown_began(handler):
+    handler.exit_destinations[EXIT_RELAY] = set()
+    handler.shutdown(aborted=True)
+    process = new_circuit(handler, "42 BUILT %s PURPOSE=GENERAL" % OUR_PATH)
+    process.assert_not_called()
+    assert 0 == handler.stats.successful_circuits
+
+
+def test_no_module_process_started_once_shutdown_began(handler):
+    handler.stats.total_circuits = 1
+    handler.exit_destinations[EXIT_RELAY] = set()
+    handler.controller.is_alive.return_value = True
+    in_request, answer = threading.Event(), threading.Event()
+
+    def get_server_descriptor(relay):
+        in_request.set()
+        answer.wait(5)
+        return Mock(fingerprint=relay)
+
+    # The callback is in its request to Tor when shutdown() runs.
+    handler.controller.get_server_descriptor.side_effect = \
+        get_server_descriptor
+    event = stem.response.ControlMessage.from_str(
+        "650 CIRC 42 BUILT %s PURPOSE=GENERAL\r\n" % OUR_PATH)
+    stem.response.convert("EVENT", event)
+    with patch.object(eventhandler.multiprocessing, "Process") as process:
+        callback = threading.Thread(target=handler.new_circuit,
+                                    args=(event,))
+        callback.start()
+        assert in_request.wait(5)
+        handler.shutdown(aborted=True)
+        answer.set()
+        callback.join(5)
+    assert not callback.is_alive()
+    process.return_value.start.assert_not_called()

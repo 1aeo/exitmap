@@ -401,16 +401,28 @@ class EventHandler(object):
                             *self._stop_waiting())
                 break
 
-    def shutdown(self):
+    def shutdown(self, aborted=False):
         """
         Clean up resources and shut down.
+
+        With aborted=True, make no request to Tor, and do not wait for the
+        thread reading from the IPC queue.  run_module() passes it when an
+        exception, e.g. KeyboardInterrupt, ends the run.  The SIGINT of
+        Ctrl-C reaches Tor as well, and a request to a Tor which is going
+        away while one of our event callbacks waits for a reply never
+        returns.  It also reaches the module processes, which report back
+        just as they are terminated, and one which is terminated while it
+        writes to the queue keeps the stop message from getting through.
         """
-        # Remove event listener first — scan is complete, no more events needed.
-        # This prevents event callbacks from racing with resource cleanup.
+        # From now on, count nothing and start no module process.
+        with self.check_finished_lock:
+            self.already_finished = True
+        # Remove the event listener first, so that fewer late events are
+        # handled while the module processes are terminated.
         try:
             # This blocks forever if the controller died while one of our
             # event callbacks was waiting for a reply.
-            if self.controller.is_alive():
+            if not aborted and self.controller.is_alive():
                 self.controller.remove_event_listener(self.new_event)
         except Exception:
             pass
@@ -441,16 +453,18 @@ class EventHandler(object):
 
         log.info(self.stats)
 
-        # Signal queue reader to stop
-        try:
-            self.queue.put(None)
-        except Exception:
-            pass
+        if not aborted:
+            # Signal queue reader to stop
+            try:
+                self.queue.put(None)
+            except Exception:
+                pass
 
-        self.queue_thread.join(timeout=5)
-        if self.queue_thread.is_alive():
-            log.warning("Thread reading from IPC queue did not terminate.")
-            self.failed = True
+            self.queue_thread.join(timeout=5)
+            if self.queue_thread.is_alive():
+                log.warning("Thread reading from IPC queue did not "
+                            "terminate.")
+                self.failed = True
         # Python joins the queue's feeder thread at exit.  If the reader is
         # stuck or gone, nobody reads what the feeder still has to write, and
         # a module process terminated while it held the queue's write lock
@@ -543,24 +557,33 @@ class EventHandler(object):
             self.target_port
         ))
         proc.daemon = True
-        # A process which is forked while another thread is writing a log
-        # message inherits the locked log stream and blocks as soon as it logs
-        # a message itself.
-        handlers = list(logging.getLogger().handlers)
-        for handler in handlers:
-            handler.acquire()
-        try:
-            proc.start()
-        except Exception as err:
-            log.error("Could not start module process for exit relay %s: %s",
-                      exit_fpr, err)
-            self.failed = True
-            # No process will report back for this circuit, so report it
-            # ourselves, as for a circuit without descriptor.
-            self.queue.put((circ_event.id, None))
-        finally:
+        with self.check_finished_lock:
+            # Once the scan is over, start no module process.  shutdown()
+            # marks it as over under this lock before it looks for the module
+            # processes to terminate, so a module process started later would
+            # be neither terminated nor waited for.
+            if self.already_finished:
+                log.debug("Not starting a module process for circuit %s, as "
+                          "the scan is over.", circ_event.id)
+                return
+            # A process which is forked while another thread is writing a log
+            # message inherits the locked log stream and blocks as soon as it
+            # logs a message itself.
+            handlers = list(logging.getLogger().handlers)
             for handler in handlers:
-                handler.release()
+                handler.acquire()
+            try:
+                proc.start()
+            except Exception as err:
+                log.error("Could not start module process for exit relay "
+                          "%s: %s", exit_fpr, err)
+                self.failed = True
+                # No process will report back for this circuit, so report it
+                # ourselves, as for a circuit without descriptor.
+                self.queue.put((circ_event.id, None))
+            finally:
+                for handler in handlers:
+                    handler.release()
 
     def new_stream(self, stream_event):
         """

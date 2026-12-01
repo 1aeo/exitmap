@@ -5,6 +5,8 @@ import sys
 import time
 from unittest.mock import Mock, patch
 import warnings
+
+import pytest
 # hacky, until exitmap is an installable package
 sys.path.insert(0, 'src/')  # noqa
 import exitmap
@@ -130,6 +132,13 @@ def test_run_module_returns_whether_module_ran(args, stats_obj):
             # It stops requesting circuits once the thread reading from the
             # IPC queue is gone.
             assert iter_exit_relays.call_args.args[-1] is handler
+            handler.shutdown.assert_called_once_with()
+            handler.shutdown.reset_mock()
+        # After an exception, e.g. Ctrl-C, no request to Tor.
+        handler.wait.side_effect = KeyboardInterrupt
+        with pytest.raises(KeyboardInterrupt):
+            exitmap.run_module("checktest", args, Mock(), 9050, stats_obj)
+        handler.shutdown.assert_called_once_with(aborted=True)
 
 
 def test_main_exit_status(args):
@@ -143,12 +152,21 @@ def test_main_exit_status(args):
                           return_value=main_args), \
                 patch.object(exitmap, "bootstrap_tor",
                              return_value=(9050, 9051)), \
-                patch.object(exitmap.Controller, "from_port"), \
+                patch.object(exitmap.Controller, "from_port") as from_port, \
                 patch.object(exitmap.stem.connection, "authenticate"), \
                 patch.object(exitmap, "run_module") as run_module:
+            controller = from_port.return_value
+            controller.is_alive.return_value = True
             for ran, status in [(True, 0), (False, 1)]:
                 run_module.return_value = ran
                 assert status == exitmap.main()
+                controller.close.assert_called_once_with()
+                controller.close.reset_mock()
+            # After an exception, e.g. Ctrl-C, no request to Tor.
+            run_module.side_effect = KeyboardInterrupt
+            with pytest.raises(KeyboardInterrupt):
+                exitmap.main()
+            controller.close.assert_not_called()
     finally:
         stem_logger.setLevel(level)
 

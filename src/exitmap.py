@@ -343,6 +343,7 @@ def main():
         return 1
 
     status = 0
+    aborted = False
     try:
         for module_name in args.module:
 
@@ -361,6 +362,10 @@ def main():
             if not controller.is_alive():
                 log.error("Terminating because the controller is not alive.")
                 return 1
+    except BaseException:
+        # As in run_module(): no request to Tor after an exception.
+        aborted = True
+        raise
     finally:
         try:
             # Silence stem's SocketClosed reader-thread spam: after
@@ -368,7 +373,7 @@ def main():
             # stem's internal listener fires repeatedly until it notices.
             logging.getLogger("stem").setLevel(logging.ERROR)
             # This blocks forever as well in the case described in shutdown().
-            if controller.is_alive():
+            if not aborted and controller.is_alive():
                 controller.close()
         except Exception as err:
             log.debug("Failed to close controller: %s", err)
@@ -515,8 +520,13 @@ def run_module(module_name, args, controller, socks_port, stats):
         iter_exit_relays(exit_relays, controller, stats, args, handler)
         handler.check_finished()
         handler.wait()
-    finally:
-        handler.shutdown()
+    except BaseException:
+        # The run ends here, e.g. after Ctrl-C, whose SIGINT reaches Tor as
+        # well, so make no further request to Tor, and do not wait for the
+        # thread reading from the IPC queue (see shutdown()).
+        handler.shutdown(aborted=True)
+        raise
+    handler.shutdown()
     return not handler.failed
 
 
