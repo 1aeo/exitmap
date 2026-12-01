@@ -132,6 +132,23 @@ def test_wait_gives_up_on_silent_modules(handler, caplog):
     assert not handler.finished_event.is_set()
 
 
+def test_wait_gives_up_after_the_given_idle_timeout(stats_obj, caplog):
+    handler = eventhandler.EventHandler(
+        Mock(), Mock(), 9050, stats_obj,
+        exit_destinations={}, target_host=None, target_port=None,
+        idle_timeout=30
+    )
+    handler.stats.total_circuits = 1
+    with patch.object(eventhandler.time, "monotonic", side_effect=[0, 29, 30]):
+        with patch.object(handler.finished_event, "wait",
+                          side_effect=[False, False]):
+            handler.wait()
+    assert handler.finished_event.is_set()
+    assert any("No message on the IPC queue for 30 seconds." in message
+               for message in caplog.messages)
+    handler.shutdown()
+
+
 def test_nothing_counted_after_giving_up(handler, caplog):
     exit_relay = "A" * 40
     handler.exit_destinations[exit_relay] = set()

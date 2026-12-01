@@ -41,7 +41,7 @@ import util
 log = logging.getLogger(__name__)
 
 # After the last circuit request, wait() gives up once nothing has come in on
-# the IPC queue for this many seconds.
+# the IPC queue for this many seconds, unless --idle-timeout says otherwise.
 IDLE_TIMEOUT = 600
 
 
@@ -211,7 +211,8 @@ class EventHandler(object):
     new streams unattached.
     """
 
-    def __init__(self, controller, module, socks_port, stats, exit_destinations, target_host, target_port):
+    def __init__(self, controller, module, socks_port, stats, exit_destinations, target_host, target_port,
+                 idle_timeout=IDLE_TIMEOUT):
 
         self.stats = stats
         self.controller = controller
@@ -224,6 +225,7 @@ class EventHandler(object):
         self.exit_destinations = exit_destinations
         self.target_host = target_host
         self.target_port = target_port
+        self.idle_timeout = idle_timeout
         self.check_finished_lock = threading.Lock()
         self.already_finished = False
         self.finished_event = threading.Event()
@@ -394,10 +396,10 @@ class EventHandler(object):
                           "process(es).", *self._stop_waiting())
                 break
             # A module process which hangs or was killed never reports back.
-            if time.monotonic() - self.last_message >= IDLE_TIMEOUT:
+            if time.monotonic() - self.last_message >= self.idle_timeout:
                 log.warning("No message on the IPC queue for %d seconds.  No "
                             "longer waiting for %d circuit(s) and %d module "
-                            "process(es).", IDLE_TIMEOUT,
+                            "process(es).", self.idle_timeout,
                             *self._stop_waiting())
                 break
 

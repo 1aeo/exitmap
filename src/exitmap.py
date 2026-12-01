@@ -46,7 +46,7 @@ import error
 import util
 import relayselector
 
-from eventhandler import EventHandler
+from eventhandler import EventHandler, IDLE_TIMEOUT
 from stats import Statistics
 
 log = logging.getLogger(__name__)
@@ -95,6 +95,20 @@ def bootstrap_tor(args):
         sys.exit(1)
 
     return ports["socks"], ports["control"]
+
+
+def positive_int(value):
+    """
+    Return the given option value as an integer greater than zero.
+    """
+
+    try:
+        number = int(value)
+    except ValueError:
+        raise argparse.ArgumentTypeError("%r is not a whole number" % value)
+    if number <= 0:
+        raise argparse.ArgumentTypeError("%r is not greater than zero" % value)
+    return number
 
 
 def parse_cmd_args():
@@ -159,6 +173,14 @@ def parse_cmd_args():
                              "randomly add it to or subtract it from the build"
                              " delay.  This randomises the build delay.  The "
                              "default is 0.")
+
+    parser.add_argument("--idle-timeout", type=positive_int,
+                        default=IDLE_TIMEOUT,
+                        help="Once all circuits of a module are requested, "
+                             "give up on the circuits and module processes "
+                             "which are still pending when no message has "
+                             "come in on the IPC queue for the given number "
+                             "of seconds.  The default is %d." % IDLE_TIMEOUT)
 
     # Create /tmp/exitmap_tor_datadir-$USER to allow many users to run
     # exitmap in parallel.
@@ -505,7 +527,8 @@ def run_module(module_name, args, controller, socks_port, stats):
     handler = EventHandler(controller, module, socks_port, stats,
                            exit_destinations=exit_destinations,
                            target_host=target_host,
-                           target_port=target_port)
+                           target_port=target_port,
+                           idle_timeout=args.idle_timeout)
 
     controller.add_event_listener(handler.new_event,
                                   EventType.CIRC, EventType.STREAM)
