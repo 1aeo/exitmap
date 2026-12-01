@@ -244,6 +244,21 @@ class EventHandler(object):
         """
 
         log.debug("Starting thread to read from IPC queue.")
+        try:
+            self._read_queue()
+        except Exception:
+            # Without this thread no stream is attached and no module
+            # process is counted, so wait() and iter_exit_relays() end the
+            # scan once it is gone.  No _close_queue(): its join_thread()
+            # could block on a feeder thread which nobody drains any more.
+            log.error("Thread reading from IPC queue died.", exc_info=True)
+            return
+        self._close_queue()
+
+    def _read_queue(self):
+        """
+        Handle the items on the IPC queue until the stop message.
+        """
 
         while True:
             if not self.controller.is_alive():
@@ -300,8 +315,6 @@ class EventHandler(object):
                 self.attacher.prepare(port, circuit_id=circ_id)
                 self.check_finished()
 
-        self._close_queue()
-
     def check_finished(self):
         """
         Check if the scan is finished and if it is, signal completion.
@@ -339,6 +352,24 @@ class EventHandler(object):
                 self.already_finished = True
                 self.finished_event.set()
 
+    def _stop_waiting(self):
+        """
+        End the module's scan: count nothing from now on, and count what is
+        still pending as failed or finished, as all modules of a run share
+        the statistics.  Return the numbers of circuits and module processes.
+        """
+        with self.check_finished_lock:
+            self.already_finished = True
+            self.finished_event.set()
+            circuits = max(0, self.stats.total_circuits -
+                           self.stats.failed_circuits -
+                           self.stats.successful_circuits)
+            self.stats.failed_circuits += circuits
+            modules = max(0, self.stats.successful_circuits -
+                          self.stats.finished_streams)
+            self.stats.finished_streams += modules
+        return circuits, modules
+
     def wait(self):
         """
         Wait for the scan to finish.
@@ -347,29 +378,27 @@ class EventHandler(object):
         self.last_message = time.monotonic()
         # Nobody notifies us if the controller dies, so check that regularly.
         while not self.finished_event.wait(timeout=1):
+            # Without the thread reading from the queue, no stream is
+            # attached and no module process is counted.  But the thread
+            # also ends once the controller is not alive, which is not a
+            # failure of the thread, so look at the thread first: if it was
+            # gone while the controller was still alive, it failed.
+            queue_thread_gone = not self.queue_thread.is_alive()
             if not self.controller.is_alive():
                 self.check_finished()
                 break
+            if queue_thread_gone:
+                self.failed = True
+                log.error("Thread reading from IPC queue is gone.  No longer "
+                          "waiting for %d circuit(s) and %d module "
+                          "process(es).", *self._stop_waiting())
+                break
             # A module process which hangs or was killed never reports back.
             if time.monotonic() - self.last_message >= IDLE_TIMEOUT:
-                with self.check_finished_lock:
-                    # The scan is over, so count nothing which is reported
-                    # from now on.
-                    self.already_finished = True
-                    self.finished_event.set()
-                    # All modules of a run share the statistics, so count the
-                    # circuits as failed and the module processes as finished,
-                    # or the next module would wait for them again.
-                    circuits = max(0, self.stats.total_circuits -
-                                   self.stats.failed_circuits -
-                                   self.stats.successful_circuits)
-                    self.stats.failed_circuits += circuits
-                    modules = max(0, self.stats.successful_circuits -
-                                  self.stats.finished_streams)
-                    self.stats.finished_streams += modules
                 log.warning("No message on the IPC queue for %d seconds.  No "
                             "longer waiting for %d circuit(s) and %d module "
-                            "process(es).", IDLE_TIMEOUT, circuits, modules)
+                            "process(es).", IDLE_TIMEOUT,
+                            *self._stop_waiting())
                 break
 
     def shutdown(self):
@@ -421,6 +450,7 @@ class EventHandler(object):
         self.queue_thread.join(timeout=5)
         if self.queue_thread.is_alive():
             log.warning("Thread reading from IPC queue did not terminate.")
+            self.failed = True
         # Python joins the queue's feeder thread at exit.  If the reader is
         # stuck or gone, nobody reads what the feeder still has to write, and
         # a module process terminated while it held the queue's write lock

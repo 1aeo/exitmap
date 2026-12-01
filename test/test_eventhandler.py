@@ -2,6 +2,7 @@
 
 import logging
 import sys
+import threading
 from unittest.mock import Mock, patch
 
 import pytest
@@ -285,7 +286,78 @@ def test_new_circuit_reports_module_process_which_cannot_start(handler,
     assert handler.failed
 
 
+def kill_queue_reader(handler):
+    """
+    Kill the thread reading from the queue with an item it cannot handle.
+    """
+
+    handler.queue.put(("23", "not a socket name"))
+    handler.queue_thread.join(timeout=5)
+    assert not handler.queue_thread.is_alive()
+
+
+def test_queue_reader_logs_its_death(handler, caplog):
+    kill_queue_reader(handler)
+    assert "Thread reading from IPC queue died." in caplog.messages
+    handler.shutdown()
+
+
+def test_wait_ends_when_queue_reader_is_gone(handler, caplog):
+    handler.stats.total_circuits = 3
+    handler.stats.failed_circuits = 1
+    handler.stats.successful_circuits = 1
+    kill_queue_reader(handler)
+    with patch.object(handler.finished_event, "wait", return_value=False):
+        handler.wait()
+    assert handler.failed
+    assert handler.already_finished
+    # As after giving up: the pending circuit counts as failed, the missing
+    # module process as finished.
+    assert 2 == handler.stats.failed_circuits
+    assert 1 == handler.stats.finished_streams
+    errors = [r.getMessage() for r in caplog.records
+              if r.levelname == "ERROR"]
+    assert any("Thread reading from IPC queue is gone." in message
+               for message in errors)
+    handler.shutdown()
+
+
+def test_wait_does_not_blame_queue_reader_for_controller(handler, caplog):
+    handler.stats.total_circuits = 3
+    handler.stats.successful_circuits = 1
+    main_thread = threading.current_thread()
+    tor = {"alive": True}
+
+    def is_alive():
+        if threading.current_thread() is main_thread and tor["alive"]:
+            # wait() finds the controller alive.  Right after that, Tor dies,
+            # and the thread reading from the queue notices and ends.
+            tor["alive"] = False
+            handler.queue.put(("23", None))
+            handler.queue_thread.join(timeout=5)
+            assert not handler.queue_thread.is_alive()
+            return True
+        return tor["alive"]
+
+    handler.controller.is_alive.side_effect = is_alive
+    with patch.object(handler.finished_event, "wait",
+                      side_effect=[False, True]):
+        handler.wait()
+    assert not handler.failed
+    assert 0 == handler.stats.failed_circuits
+    assert not any("Thread reading from IPC queue is gone" in message
+                   for message in caplog.messages)
+
+
+def test_shutdown_fails_when_queue_reader_does_not_stop(handler):
+    with patch.object(handler.queue_thread, "join"), \
+            patch.object(handler.queue_thread, "is_alive", return_value=True):
+        handler.shutdown()
+    assert handler.failed
+
+
 def test_shutdown_never_waits_for_feeder_at_exit(handler):
     with patch.object(handler.queue, "cancel_join_thread") as cancel:
         handler.shutdown()
     cancel.assert_called_once_with()
+    assert not handler.failed

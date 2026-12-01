@@ -456,7 +456,7 @@ def run_module(module_name, args, controller, socks_port, stats):
     Run an exitmap module over all available exit relays.
 
     Return False if the module, or one of its module processes, could not be
-    run.
+    run, or the thread reading from the IPC queue failed.
     """
 
     log.info("Running module '%s'.", module_name)
@@ -512,7 +512,7 @@ def run_module(module_name, args, controller, socks_port, stats):
     log.info("Beginning to trigger %d circuit creation(s).", count)
 
     try:
-        iter_exit_relays(exit_relays, controller, stats, args)
+        iter_exit_relays(exit_relays, controller, stats, args, handler)
         handler.check_finished()
         handler.wait()
     finally:
@@ -544,7 +544,7 @@ def sleep(delay, delay_noise):
     time.sleep(delay)
 
 
-def iter_exit_relays(exit_relays, controller, stats, args):
+def iter_exit_relays(exit_relays, controller, stats, args, handler=None):
     """
     Invoke circuits for all selected exit relays.
     """
@@ -558,8 +558,19 @@ def iter_exit_relays(exit_relays, controller, stats, args):
 
     for i, exit_relay in enumerate(exit_relays):
 
+        # Without the thread reading from the IPC queue no module process
+        # can report back.  Look at it before the controller, as it also
+        # ends once the controller is not alive (see EventHandler.wait()).
+        queue_thread_gone = (handler is not None and
+                             not handler.queue_thread.is_alive())
+
         if not controller.is_alive():
             log.error("Terminating because the controller is not alive.")
+            break
+
+        if queue_thread_gone:
+            log.error("Terminating because the thread reading from the IPC "
+                      "queue is gone.")
             break
 
         # Determine the hops in our next circuit.

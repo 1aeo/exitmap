@@ -69,6 +69,38 @@ def test_iter_exit_relays_controller_not_alive(stats_obj, args):
     controller.new_circuit.assert_not_called()
 
 
+def test_iter_exit_relays_queue_reader_gone(stats_obj, args):
+    controller = Mock()
+    controller.is_alive.return_value = True
+    handler = Mock()
+    handler.queue_thread.is_alive.return_value = False
+    exitmap.iter_exit_relays([args.exit], controller, stats_obj, args, handler)
+    controller.new_circuit.assert_not_called()
+
+
+def test_iter_exit_relays_queue_reader_ends_with_controller(stats_obj, args,
+                                                            caplog):
+    handler = Mock()
+    handler.queue_thread.is_alive.return_value = True
+    controller = Mock()
+
+    def is_alive():
+        # Tor dies right after this check, and the thread reading from the
+        # IPC queue ends because of that.
+        handler.queue_thread.is_alive.return_value = False
+        controller.is_alive.side_effect = None
+        controller.is_alive.return_value = False
+        return True
+
+    controller.is_alive.side_effect = is_alive
+    with patch.object(exitmap, "sleep"):
+        exitmap.iter_exit_relays([args.exit] * 2, controller, stats_obj, args,
+                                 handler)
+    assert "Terminating because the controller is not alive." in \
+        caplog.messages
+    assert not any("queue is gone" in message for message in caplog.messages)
+
+
 def test_run_module_which_cannot_be_loaded(args, stats_obj):
     assert exitmap.run_module("nosuchmodule", args, Mock(), 9050,
                               stats_obj) is False
@@ -89,12 +121,15 @@ def test_run_module_returns_whether_module_ran(args, stats_obj):
     with patch.object(exitmap, "select_exits",
                       return_value={args.exit: set()}), \
             patch.object(exitmap, "EventHandler") as event_handler, \
-            patch.object(exitmap, "iter_exit_relays"):
+            patch.object(exitmap, "iter_exit_relays") as iter_exit_relays:
         handler = event_handler.return_value
         for failed in [False, True]:
             handler.failed = failed
             assert exitmap.run_module("checktest", args, Mock(), 9050,
                                       stats_obj) is not failed
+            # It stops requesting circuits once the thread reading from the
+            # IPC queue is gone.
+            assert iter_exit_relays.call_args.args[-1] is handler
 
 
 def test_main_exit_status(args):
