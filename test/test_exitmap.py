@@ -115,6 +115,13 @@ def test_run_module_returns_whether_module_ran(args, stats_obj, monkeypatch):
         # It stops requesting circuits once the thread reading from the
         # IPC queue is gone.
         assert iter_exit_relays.call_args.args[-1] is event_handler.return_value
+        event_handler.return_value.shutdown.assert_called_once_with()
+        event_handler.return_value.shutdown.reset_mock()
+    # After an exception, e.g. Ctrl-C, no request to Tor.
+    event_handler.return_value.wait.side_effect = KeyboardInterrupt
+    with pytest.raises(KeyboardInterrupt):
+        exitmap.run_module("checktest", args, Mock(), 9050, stats_obj)
+    event_handler.return_value.shutdown.assert_called_once_with(aborted=True)
 
 
 def test_main_exit_status(args, monkeypatch):
@@ -123,7 +130,10 @@ def test_main_exit_status(args, monkeypatch):
                                           first_hop=None))
     monkeypatch.setattr(exitmap, "parse_cmd_args", lambda: main_args)
     monkeypatch.setattr(exitmap, "bootstrap_tor", lambda args: (9050, 9051))
-    monkeypatch.setattr(exitmap.Controller, "from_port", Mock())
+    from_port = Mock()
+    monkeypatch.setattr(exitmap.Controller, "from_port", from_port)
+    controller = from_port.return_value
+    controller.is_alive.return_value = True
     monkeypatch.setattr(exitmap.stem.connection, "authenticate", Mock())
     no_exits = exitmap.error.ExitSelectionError("no exits")
     stem_logger = logging.getLogger("stem")
@@ -134,6 +144,14 @@ def test_main_exit_status(args, monkeypatch):
                                    (Mock(side_effect=no_exits), 1)]:
             monkeypatch.setattr(exitmap, "run_module", run_module)
             assert status == exitmap.main()
+            controller.close.assert_called_once_with()
+            controller.close.reset_mock()
+        # After an exception, e.g. Ctrl-C, no request to Tor.
+        monkeypatch.setattr(exitmap, "run_module",
+                            Mock(side_effect=KeyboardInterrupt))
+        with pytest.raises(KeyboardInterrupt):
+            exitmap.main()
+        controller.close.assert_not_called()
     finally:
         stem_logger.setLevel(level)
 
