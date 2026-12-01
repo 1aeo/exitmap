@@ -18,6 +18,7 @@
 # You should have received a copy of the GNU General Public License
 # along with exitmap.  If not, see <http://www.gnu.org/licenses/>.
 
+import multiprocessing
 import os
 import sys
 import shutil
@@ -51,4 +52,10 @@ def main():
     sys.exit(failed)
 
 if __name__ == "__main__":
+    # Module processes need the state of the module after its setup() and our
+    # logging configuration, so they have to be forked.  Since Python 3.14,
+    # Linux and the BSDs no longer fork by default.
+    if (sys.platform != "darwin" and
+            "fork" in multiprocessing.get_all_start_methods()):
+        multiprocessing.set_start_method("fork")
     main()

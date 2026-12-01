@@ -2,7 +2,7 @@ import argparse
 import subprocess
 import sys
 import time
-from unittest.mock import Mock
+from unittest.mock import Mock, patch
 import warnings
 # hacky, until exitmap is an installable package
 sys.path.insert(0, 'src/')  # noqa
@@ -68,6 +68,17 @@ def test_iter_exit_relays_controller_not_alive(stats_obj, args):
     controller.new_circuit.assert_not_called()
 
 
+def test_check_start_method(caplog):
+    for method, warned in [("fork", False), ("forkserver", True),
+                           ("spawn", True)]:
+        caplog.clear()
+        with patch.object(exitmap.multiprocessing, "get_start_method",
+                          return_value=method):
+            exitmap.check_start_method()
+        assert warned == any("not forked" in message
+                             for message in caplog.messages)
+
+
 def test_sleep(args):
     start = time.monotonic()
     exitmap.sleep(args.build_delay, args.delay_noise)
@@ -89,3 +100,15 @@ def test_bin_exitmap_exit_status(tmp_path, monkeypatch):
     tmp_path.chmod(0o755)
     assert 1 == subprocess.run(cmd).returncode
     assert not tor_dir.exists()
+
+
+def test_bin_exitmap_requests_fork(tmp_path, monkeypatch):
+    # main() warns before it fails for want of a tor executable if module
+    # processes are not forked, which is the default since Python 3.14, and
+    # on macOS, where bin/exitmap does not request fork.
+    cmd = [sys.executable, "bin/exitmap", "-t", str(tmp_path / "tor"),
+           "checktest"]
+    monkeypatch.setenv("PATH", "")
+    result = subprocess.run(cmd, capture_output=True, text=True)
+    assert 1 == result.returncode
+    assert ("not forked" in result.stderr) == (sys.platform == "darwin")

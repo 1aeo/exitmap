@@ -32,6 +32,7 @@ import logging
 import configparser
 from configparser import ConfigParser
 import functools
+import multiprocessing
 import pwd
 
 import stem
@@ -230,6 +231,20 @@ def get_modules():
     return [name for _, name, _ in pkgutil.iter_modules([modules_path])]
 
 
+def check_start_method():
+    """
+    Warn if module processes are not forked (see bin/exitmap).
+    """
+
+    method = multiprocessing.get_start_method()
+    if method != "fork":
+        log.warning("Module processes are started with \"%s\", not forked: "
+                    "they get neither the module's state after its setup() "
+                    "nor our logging configuration, so a module which needs "
+                    "either can give wrong results, and their log lines do "
+                    "not reach the log file.", method)
+
+
 def main():
     """
     The scanner's entry point.
@@ -299,6 +314,7 @@ def main():
                         filename=args.logfile)
 
     log.debug("Command line arguments: %s", str(args))
+    check_start_method()
 
     socks_port, control_port = bootstrap_tor(args)
     controller = Controller.from_port(port=control_port)

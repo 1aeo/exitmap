@@ -1,4 +1,5 @@
 # Python stable releases: https://www.python.org/downloads/
+# 3.14 EOL 2030-10, PEP 745
 # 3.13 EOL 2029-10, PEP 719
 # 3.12 EOL 2028-10, PEP 693
 # 3.11 EOL 2027-10, PEP 664
@@ -26,4 +27,4 @@ test:
     - tox
   parallel:
     matrix:
-      - VERSION: ['3.10', '3.11', '3.12', '3.13']
+      - VERSION: ['3.10', '3.11', '3.12', '3.13', '3.14']
