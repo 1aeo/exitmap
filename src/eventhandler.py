@@ -387,12 +387,34 @@ class EventHandler(object):
         except Exception:
             pass
 
-        for proc in multiprocessing.active_children():
+        procs = multiprocessing.active_children()
+        # After a normal end, every module process has reported back and is
+        # only exiting, so let them end by themselves first: one which is
+        # terminated before its feeder thread released the queue's write lock
+        # leaves the lock taken, and the message which stops the thread
+        # reading from the queue never gets through.
+        deadline = time.monotonic() + 1
+        for proc in procs:
+            proc.join(timeout=max(0, deadline - time.monotonic()))
+        procs = [proc for proc in procs if proc.is_alive()]
+        for proc in procs:
             log.debug(
                 "Terminating remaining PID %d with name %s.",
                 proc.pid, proc.name
             )
             proc.terminate()
+        # Wait for them, so that they neither stay behind as zombies nor run
+        # while teardown() is called, and kill those which survive SIGTERM:
+        # multiprocessing waits for every child without a limit at exit.
+        deadline = time.monotonic() + 5
+        for proc in procs:
+            proc.join(timeout=max(0, deadline - time.monotonic()))
+        for proc in procs:
+            if proc.is_alive():
+                log.warning("Killing PID %d, which did not terminate.",
+                            proc.pid)
+                proc.kill()
+                proc.join(timeout=1)
 
         if hasattr(self.module, "teardown"):
             log.debug("Calling module's teardown() function.")
@@ -409,8 +431,11 @@ class EventHandler(object):
         self.queue_thread.join(timeout=5)
         if self.queue_thread.is_alive():
             log.warning("Thread reading from IPC queue did not terminate.")
-            # Don't wait for the queue's feeder thread at exit, either.
-            self.queue.cancel_join_thread()
+        # Python joins the queue's feeder thread at exit.  If the reader is
+        # stuck or gone, nobody reads what the feeder still has to write, and
+        # a module process terminated while it held the queue's write lock
+        # blocks the feeder for good, so never wait for it.
+        self.queue.cancel_join_thread()
 
     def _close_queue(self):
         """

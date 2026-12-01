@@ -80,6 +80,92 @@ def test_shutdown_controller_not_alive(handler):
     handler.controller.remove_event_listener.assert_not_called()
 
 
+def test_shutdown_kills_processes_which_survive_sigterm(handler):
+    stubborn, obedient = Mock(pid=1), Mock(pid=2)
+    stubborn.is_alive.return_value = True
+    # This one ends on SIGTERM.
+    obedient.is_alive.side_effect = lambda: not obedient.terminate.called
+    with patch.object(eventhandler.multiprocessing, "active_children",
+                      return_value=[stubborn, obedient]):
+        handler.shutdown()
+    for proc in (stubborn, obedient):
+        proc.terminate.assert_called_once_with()
+        proc.join.assert_called()
+    stubborn.kill.assert_called_once_with()
+    obedient.kill.assert_not_called()
+
+
+def test_shutdown_lets_module_processes_end_by_themselves(handler):
+    # A module process which has reported back is only exiting.
+    exiting = Mock(pid=1)
+    exiting.is_alive.return_value = False
+    with patch.object(eventhandler.multiprocessing, "active_children",
+                      return_value=[exiting]):
+        handler.shutdown()
+    exiting.join.assert_called()
+    exiting.terminate.assert_not_called()
+    exiting.kill.assert_not_called()
+
+
+def test_shutdown_waits_a_second_in_all_before_terminating(handler):
+    clock, grace = [0.0], []
+    stalled = [Mock(pid=pid) for pid in (1, 2, 3)]
+
+    def join_of(proc):
+        def join(timeout=None):
+            assert timeout is not None, "join() without a timeout"
+            if not proc.terminate.called:
+                grace.append((clock[0], timeout))
+            # A stalled process does not end.
+            clock[0] += timeout
+        return join
+
+    for proc in stalled:
+        proc.is_alive.return_value = True
+        proc.join.side_effect = join_of(proc)
+    with patch.object(eventhandler.multiprocessing, "active_children",
+                      return_value=stalled), \
+            patch.object(eventhandler.time, "monotonic",
+                         lambda: clock[0]):
+        handler.shutdown()
+    # The first process gets the whole second, the others what is left.
+    assert grace[0][1] == pytest.approx(1)
+    assert max(at + timeout for at, timeout in grace) <= grace[0][0] + 1
+    for proc in stalled:
+        proc.terminate.assert_called_once_with()
+
+
+def test_shutdown_waits_five_seconds_in_all_before_killing(handler):
+    clock, waits = [0.0], []
+    stubborn = [Mock(pid=pid) for pid in (1, 2, 3)]
+
+    def join_of(proc):
+        def join(timeout=None):
+            assert timeout is not None, "join() without a timeout"
+            if proc.terminate.called and not proc.kill.called:
+                waits.append((clock[0], timeout))
+            # A process which survives SIGTERM does not end.
+            clock[0] += timeout
+        return join
+
+    for proc in stubborn:
+        proc.is_alive.return_value = True
+        proc.join.side_effect = join_of(proc)
+    with patch.object(eventhandler.multiprocessing, "active_children",
+                      return_value=stubborn), \
+            patch.object(eventhandler.time, "monotonic",
+                         lambda: clock[0]):
+        handler.shutdown()
+    assert waits, "no wait between terminate() and kill()"
+    # The first process gets all five seconds, the others what is left.
+    assert waits[0][1] == pytest.approx(5)
+    assert max(at + timeout for at, timeout in waits) <= waits[0][0] + 5
+    for proc in stubborn:
+        proc.kill.assert_called_once_with()
+        # Then up to a second for each process after SIGKILL.
+        proc.join.assert_called_with(timeout=1)
+
+
 def test_wait_controller_not_alive(handler):
     handler.controller.is_alive.return_value = False
     with patch.object(handler.finished_event, "wait",
@@ -269,3 +355,9 @@ def test_new_circuit_reports_module_process_which_cannot_start(handler,
                for message in caplog.messages)
     # main() exits with 1.
     assert handler.failed
+
+
+def test_shutdown_never_waits_for_feeder_at_exit(handler):
+    with patch.object(handler.queue, "cancel_join_thread") as cancel:
+        handler.shutdown()
+    cancel.assert_called_once_with()
