@@ -106,11 +106,15 @@ def test_run_module_returns_whether_module_ran(args, stats_obj, monkeypatch):
                         lambda args, module: {args.exit: set()})
     event_handler = Mock()
     monkeypatch.setattr(exitmap, "EventHandler", event_handler)
-    monkeypatch.setattr(exitmap, "iter_exit_relays", Mock())
+    iter_exit_relays = Mock()
+    monkeypatch.setattr(exitmap, "iter_exit_relays", iter_exit_relays)
     for failed in [False, True]:
         event_handler.return_value.failed = failed
         assert exitmap.run_module("checktest", args, Mock(), 9050,
                                   stats_obj) is (not failed)
+        # It stops requesting circuits once the thread reading from the
+        # IPC queue is gone.
+        assert iter_exit_relays.call_args.args[-1] is event_handler.return_value
 
 
 def test_main_exit_status(args, monkeypatch):
@@ -145,6 +149,39 @@ def test_iter_exit_relays_controller_not_alive(stats_obj, args):
     controller.is_alive.return_value = False
     exitmap.iter_exit_relays([args.exit], controller, stats_obj, args)
     controller.new_circuit.assert_not_called()
+
+
+def test_iter_exit_relays_queue_reader_gone(stats_obj, args):
+    controller = Mock()
+    controller.is_alive.return_value = True
+    handler = Mock()
+    handler.queue_thread.is_alive.return_value = False
+    exitmap.iter_exit_relays([args.exit], controller, stats_obj, args, handler)
+    controller.new_circuit.assert_not_called()
+
+
+def test_iter_exit_relays_queue_reader_ends_with_controller(stats_obj, args,
+                                                            caplog,
+                                                            monkeypatch):
+    handler = Mock()
+    handler.queue_thread.is_alive.return_value = True
+    controller = Mock()
+
+    def is_alive():
+        # Tor dies right after this check, and the thread reading from the
+        # IPC queue ends because of that.
+        handler.queue_thread.is_alive.return_value = False
+        controller.is_alive.side_effect = None
+        controller.is_alive.return_value = False
+        return True
+
+    controller.is_alive.side_effect = is_alive
+    monkeypatch.setattr(exitmap, "sleep", Mock())
+    exitmap.iter_exit_relays([args.exit] * 2, controller, stats_obj, args,
+                             handler)
+    assert "Terminating because the controller is not alive." in \
+        caplog.messages
+    assert not any("queue is gone" in message for message in caplog.messages)
 
 
 def test_sleep(args):
