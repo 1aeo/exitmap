@@ -138,3 +138,24 @@ def test_new_circuit_probes_our_circuits(handler):
     process = new_circuit(handler, "42 BUILT %s PURPOSE=GENERAL" % OUR_PATH)
     process.return_value.start.assert_called_once()
     assert 1 == handler.stats.successful_circuits
+    assert not handler.failed
+
+
+def test_new_circuit_reports_module_process_which_cannot_start(handler,
+                                                               caplog):
+    handler.stats.total_circuits = 1
+    handler.exit_destinations[EXIT_RELAY] = set()
+    event = stem.response.ControlMessage.from_str(
+        "650 CIRC 42 BUILT %s PURPOSE=GENERAL\r\n" % OUR_PATH)
+    stem.response.convert("EVENT", event)
+    with patch.object(eventhandler.multiprocessing, "Process") as process:
+        process.return_value.start.side_effect = OSError("fork failed")
+        handler.new_circuit(event)
+    # The thread reading from the queue counts the circuit as finished, so
+    # the scan does not wait for a module process which does not exist.
+    assert handler.finished_event.wait(timeout=5)
+    assert 1 == handler.stats.finished_streams
+    assert any("Could not start module process" in message
+               for message in caplog.messages)
+    # main() exits with 1.
+    assert handler.failed

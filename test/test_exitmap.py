@@ -1,4 +1,5 @@
 import argparse
+import logging
 import subprocess
 import sys
 import time
@@ -68,6 +69,11 @@ def test_iter_exit_relays_controller_not_alive(stats_obj, args):
     controller.new_circuit.assert_not_called()
 
 
+def test_run_module_which_cannot_be_loaded(args, stats_obj):
+    assert exitmap.run_module("nosuchmodule", args, Mock(), 9050,
+                              stats_obj) is False
+
+
 def test_check_start_method(caplog):
     for method, warned in [("fork", False), ("forkserver", True),
                            ("spawn", True)]:
@@ -77,6 +83,39 @@ def test_check_start_method(caplog):
             exitmap.check_start_method()
         assert warned == any("not forked" in message
                              for message in caplog.messages)
+
+
+def test_run_module_returns_whether_module_ran(args, stats_obj):
+    with patch.object(exitmap, "select_exits",
+                      return_value={args.exit: set()}), \
+            patch.object(exitmap, "EventHandler") as event_handler, \
+            patch.object(exitmap, "iter_exit_relays"):
+        handler = event_handler.return_value
+        for failed in [False, True]:
+            handler.failed = failed
+            assert exitmap.run_module("checktest", args, Mock(), 9050,
+                                      stats_obj) is not failed
+
+
+def test_main_exit_status(args):
+    # An empty tor_dir skips the checks of Tor's data directory.
+    main_args = argparse.Namespace(**dict(vars(args), tor_dir="",
+                                          first_hop=None))
+    stem_logger = logging.getLogger("stem")
+    level = stem_logger.level
+    try:
+        with patch.object(exitmap, "parse_cmd_args",
+                          return_value=main_args), \
+                patch.object(exitmap, "bootstrap_tor",
+                             return_value=(9050, 9051)), \
+                patch.object(exitmap.Controller, "from_port"), \
+                patch.object(exitmap.stem.connection, "authenticate"), \
+                patch.object(exitmap, "run_module") as run_module:
+            for ran, status in [(True, 0), (False, 1)]:
+                run_module.return_value = ran
+                assert status == exitmap.main()
+    finally:
+        stem_logger.setLevel(level)
 
 
 def test_sleep(args):

@@ -222,6 +222,9 @@ class EventHandler(object):
         self.check_finished_lock = threading.Lock()
         self.already_finished = False
         self.finished_event = threading.Event()
+        # Set when a part of exitmap fails during this module's scan, so that
+        # main() exits with 1.
+        self.failed = False
 
         self.queue_thread = threading.Thread(target=self.queue_reader)
         self.queue_thread.daemon = True
@@ -457,6 +460,13 @@ class EventHandler(object):
             handler.acquire()
         try:
             proc.start()
+        except Exception as err:
+            log.error("Could not start module process for exit relay %s: %s",
+                      exit_fpr, err)
+            self.failed = True
+            # No process will report back for this circuit, so report it
+            # ourselves, as for a circuit without descriptor.
+            self.queue.put((circ_event.id, None))
         finally:
             for handler in handlers:
                 handler.release()
