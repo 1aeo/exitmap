@@ -63,6 +63,24 @@ def test_parse_cmd_args_config_booleans(tmp_path, monkeypatch):
         exitmap.parse_cmd_args()
 
 
+def test_parser_idle_timeout(monkeypatch, tmp_path, capsys):
+    def parse(*options):
+        monkeypatch.setattr(sys, "argv",
+                            ["exitmap"] + list(options) + ["checktest"])
+        return exitmap.parse_cmd_args()
+
+    assert 600 == exitmap.IDLE_TIMEOUT == parse().idle_timeout
+    assert 30 == parse("--idle-timeout", "30").idle_timeout
+    config_file = tmp_path / "exitmaprc"
+    config_file.write_text("[Defaults]\nidle_timeout = 45\n")
+    assert 45 == parse("-f", str(config_file)).idle_timeout
+    for value in ["0", "-5", "2.5"]:
+        with pytest.raises(SystemExit) as excinfo:
+            parse("--idle-timeout", value)
+        assert 2 == excinfo.value.code
+        assert "argument --idle-timeout" in capsys.readouterr().err
+
+
 def test_select_exits(args, modules):
     for module in ["checktest"]:  # modules:
         exits = exitmap.select_exits(args, modules)
@@ -99,6 +117,17 @@ def test_run_module_teardown_without_exits(args, stats_obj, monkeypatch):
 def test_run_module_which_cannot_be_loaded(args, stats_obj):
     assert exitmap.run_module("nosuchmodule", args, Mock(), 9050,
                               stats_obj) is False
+
+
+def test_run_module_passes_idle_timeout(args, stats_obj, monkeypatch):
+    args = argparse.Namespace(**vars(args))
+    args.idle_timeout = 30
+    monkeypatch.setattr(exitmap, "select_exits",
+                        lambda args, module: {args.exit: set()})
+    event_handler = Mock()
+    monkeypatch.setattr(exitmap, "EventHandler", event_handler)
+    exitmap.run_module("checktest", args, Mock(), 9050, stats_obj)
+    assert 30 == event_handler.call_args.kwargs["idle_timeout"]
 
 
 def test_run_module_returns_whether_module_ran(args, stats_obj, monkeypatch):
