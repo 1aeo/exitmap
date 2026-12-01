@@ -6,6 +6,8 @@ from unittest.mock import Mock, patch
 
 import pytest
 import stem.response
+from stem import CircPurpose
+from stem import CircStatus
 
 sys.path.insert(0, 'src/')
 import eventhandler
@@ -50,6 +52,79 @@ def test_wait_controller_not_alive(handler):
                       side_effect=[False, True]):
         handler.wait()
     assert handler.finished_event.is_set()
+
+
+def test_wait_gives_up_on_silent_modules(handler, caplog):
+    handler.stats.total_circuits = 7
+    handler.stats.failed_circuits = 1
+    handler.stats.successful_circuits = 5
+    handler.stats.finished_streams = 1
+    # Silence before wait() is called does not count.
+    handler.last_message = float("-inf")
+    limit = eventhandler.IDLE_TIMEOUT
+    for clock, waits, finished in [([0, limit - 1], [False, True], False),
+                                   ([0, limit - 1, limit], [False, False],
+                                    True)]:
+        with patch.object(eventhandler.time, "monotonic", side_effect=clock):
+            with patch.object(handler.finished_event, "wait",
+                              side_effect=waits):
+                handler.wait()
+        handler.check_finished()
+        assert finished == handler.finished_event.is_set()
+    warnings = [r.levelname for r in caplog.records
+                if "No longer waiting for 1 circuit(s)" in r.getMessage()]
+    assert ["WARNING"] == warnings
+    # The next module of the run waits for its own module processes.
+    handler.already_finished = False
+    handler.finished_event.clear()
+    handler.stats.total_circuits += 1
+    handler.stats.successful_circuits += 1
+    handler.check_finished()
+    assert not handler.finished_event.is_set()
+
+
+def test_nothing_counted_after_giving_up(handler, caplog):
+    exit_relay = "A" * 40
+    handler.exit_destinations[exit_relay] = set()
+    handler.stats.total_circuits = 5
+    handler.stats.failed_circuits = 1
+    handler.stats.successful_circuits = 2
+    handler.stats.finished_streams = 1
+    with patch.object(eventhandler.time, "monotonic",
+                      side_effect=[0, eventhandler.IDLE_TIMEOUT]):
+        with patch.object(handler.finished_event, "wait", return_value=False):
+            handler.wait()
+    # wait() counted two circuits as failed.  Late events for the circuits
+    # and a late message from the module process change nothing.
+    for status in [CircStatus.FAILED, CircStatus.BUILT]:
+        circ_event = Mock(status=status,
+                          purpose=CircPurpose.GENERAL, build_flags=None,
+                          path=[("B" * 40, "foo"), (exit_relay, "bar")])
+        with patch.object(eventhandler.multiprocessing, "Process") as process:
+            handler.new_circuit(circ_event)
+        process.assert_not_called()
+    handler.queue.put(("23", None))
+    # shutdown() stops the thread reading from the queue only once it has
+    # read this message.
+    with caplog.at_level(logging.DEBUG):
+        handler.shutdown()
+    handler.controller.close_circuit.assert_called_once_with("23")
+    assert "IPC queue received shutdown signal." in caplog.messages
+    assert 3 == handler.stats.failed_circuits
+    assert 2 == handler.stats.successful_circuits
+    assert 1 == handler.stats.finished_streams
+
+
+def test_queue_reader_notes_messages(handler):
+    handler.shutdown()
+    for item in [("23", None), ("23", ("127.0.0.1", 1234))]:
+        handler.last_message = 0
+        with patch.object(handler, "queue") as queue:
+            queue.get.side_effect = [item, EOFError]
+            with patch.object(eventhandler.time, "monotonic",
+                              return_value=23):
+                handler.queue_reader()
+        assert 23 == handler.last_message
 
 
 def test_new_circuit_ignores_conflux_legs(handler):
