@@ -80,6 +80,20 @@ def test_shutdown_controller_not_alive(handler):
     handler.controller.remove_event_listener.assert_not_called()
 
 
+def test_shutdown_kills_processes_which_survive_sigterm(handler):
+    stubborn, obedient = Mock(pid=1), Mock(pid=2)
+    stubborn.is_alive.return_value = True
+    obedient.is_alive.return_value = False
+    with patch.object(eventhandler.multiprocessing, "active_children",
+                      return_value=[stubborn, obedient]):
+        handler.shutdown()
+    for proc in (stubborn, obedient):
+        proc.terminate.assert_called_once_with()
+        proc.join.assert_called()
+    stubborn.kill.assert_called_once_with()
+    obedient.kill.assert_not_called()
+
+
 def test_wait_controller_not_alive(handler):
     handler.controller.is_alive.return_value = False
     with patch.object(handler.finished_event, "wait",
@@ -269,3 +283,9 @@ def test_new_circuit_reports_module_process_which_cannot_start(handler,
                for message in caplog.messages)
     # main() exits with 1.
     assert handler.failed
+
+
+def test_shutdown_never_waits_for_feeder_at_exit(handler):
+    with patch.object(handler.queue, "cancel_join_thread") as cancel:
+        handler.shutdown()
+    cancel.assert_called_once_with()
