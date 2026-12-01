@@ -1,0 +1,10 @@
+### mr19: 697c1e9 Count only our own circuits, and each only once
+  Python 3.10.20: 32 passed, 1 warning in 27.75s   flake8: 0 lines
+  Python 3.11.18: 32 passed, 1 warning in 19.61s   flake8: 0 lines
+  Python 3.12.3: 32 passed, 1 warning in 21.07s   flake8: 0 lines
+  Python 3.13.18: 32 passed, 1 warning in 15.76s   flake8: 0 lines
+### main-mr19: e842f99 Count only our own circuits, and each only once
+  Python 3.10.20: 155 passed, 1 warning in 39.54s   flake8: 0 lines
+  Python 3.11.18: 155 passed, 1 warning in 28.88s   flake8: 0 lines
+  Python 3.12.3: 155 passed, 1 warning in 31.47s   flake8: 0 lines
+  Python 3.13.18: 155 passed, 1 warning in 27.55s   flake8: 0 lines
