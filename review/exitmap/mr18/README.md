@@ -1,10 +1,13 @@
 # mr18: count nothing once the scan of a module is over
 
+> **Superseded on 2026-12-02:** mr18 is now part of MR C and is not filed on its own; see the note at the top of `../phase1-review-report.md`.
+
 A follow-up to mr16 (the time limit of `wait()`), separate from the 17
-patches of `phase1-upstream`.
+patches of `phase1-upstream` before its rebuild of 2026-12-02.
 
 - Branch: `mr18/ignore-late-events`, one commit (`cf8a081`) on the tip of
-  `phase1-upstream` (`07ae9a9`, since mr19 entered the series as number 4),
+  `phase1-upstream` (`07ae9a9`, since mr19 entered the series as number 4,
+  until the rebuild of 2026-12-02),
   author and committer `1aeo <tor@1aeo.com>`, unsigned, no trailers.
   `src/eventhandler.py` +26/-12, `test/test_eventhandler.py` +33. Its code is
   that of the earlier commit `fc40ee8` (on `a212bd7`); its test's circuit
@@ -194,7 +197,8 @@ module ran 1, 0, 2 and 1 of its 10 probes in the 4 of 5 runs in which
     python3 scripts/mutate18.py <mr18 tree> <python with pytest>
     cd <tree> && python3 <this folder>/repro/late_report.py
 
-`<tree>` is an export of `mr18/ignore-late-events` or of `phase1-upstream`;
+`<tree>` is an export of `mr18/ignore-late-events` or of `phase1-upstream`
+before its rebuild of 2026-12-02 (`07ae9a9`);
 `mutate18.py` needs the export of `mr18/ignore-late-events`, as its altered
 versions are made for that code. The scripts need a python3 with stem and
 PySocks; `ctrlz.py` runs exitmap with the same interpreter and uses the

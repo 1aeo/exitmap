@@ -1,5 +1,7 @@
 # Emulator: a fake Tor for end-to-end runs of exitmap
 
+> **2026-12-02:** this emulator and its tables are for the 17 patches of `phase1-upstream` before its rebuild (`07ae9a9`); see the note at the top of `../phase1-review-report.md`.
+
 `faketor/tor` is a small Python program that exitmap starts in place of Tor.
 It plays one scripted scenario: it answers the control port, reports circuits
 and streams, and exits or stops answering at a chosen moment. `run.py` runs
@@ -35,17 +37,21 @@ It was run on Linux with Python 3.13, and every row of the first table of
 "Expected results" once with Python 3.10, 3.11 and 3.12. The fake tor needs
 `python3` on the `PATH`. exitmap needs an interpreter with its requirements;
 `run.py` checks stem and PySocks. In the commands `~/exitmap` is a clone of
-this repository with the branches `phase1-upstream` (upstream `main` and 17
-patches) and `mr16/bound-module-wait` (upstream `main` and only the patch for
-the time limit of `wait()`). If a clone has them as remote branches only, put
-`origin/` in front of the names. Both start from the same commit of upstream
+this repository with the commit `07ae9a9` (`phase1-upstream` before its
+rebuild of 2026-12-02: upstream `main` `d02f923` and the 17 patches; the
+parent of `cf8a081`, which the snapshot holds) and the branch
+`mr16/bound-module-wait` (upstream `main` and only the patch for the time
+limit of `wait()`). If a clone has the branch as a remote branch only, put
+`origin/` in front of its name. Both start from the same commit of upstream
 `main`, which `mr16/bound-module-wait~1` names. `run.py` uses only `bin/` and
 `src/` of a tree, so a later state of a branch that changes only other files,
-such as the tests, gives the same results.
+such as the tests, gives the same results. `--idle-timeout` and the count of
+warnings below do not work on the rebuilt `phase1-upstream` (`6fa72da`),
+whose limit is 600 s and whose warning reads differently.
 
     mkdir /tmp/em-up /tmp/em-17
     git -C ~/exitmap archive mr16/bound-module-wait~1 | tar -x -C /tmp/em-up  # upstream main
-    git -C ~/exitmap archive phase1-upstream | tar -x -C /tmp/em-17           # + 17 patches
+    git -C ~/exitmap archive 07ae9a9 | tar -x -C /tmp/em-17                   # + 17 patches
     python3 run.py --exitmap /tmp/em-up --stem ~/stem-maint @death
     python3 run.py --exitmap /tmp/em-17 --stem ~/stem-fixed @death @normal
 

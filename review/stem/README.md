@@ -1,5 +1,7 @@
 # stem: fix for the hang when Tor closes the control connection
 
+> **2026-12-02:** one answer under "Questions the maintainers may ask" is corrected in the note at the top of `../exitmap/phase1-review-report.md`.
+
 exitmap needs one fix in stem. This folder holds it, prepared the same way as
 the exitmap patches: one issue, one commit, small, in upstream style. It is
 filed: issue tpo/network-health/stem#11 and merge request

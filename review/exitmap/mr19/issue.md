@@ -160,6 +160,10 @@ as failed before it changes its purpose to `MEASURE_TIMEOUT`.
 With that fix, the first scan of the reproducer is not done (failed 1), and
 the second is (built 1).
 
+The fix relies on how Tor reports the circuits which a controller creates:
+a Tor which gave them another purpose or build flags would make exitmap
+ignore all of its own circuits.
+
 `ConfluxEnabled 0` in the torrc would not be enough. It stops only the
 conflux legs, not the predicted circuits or the second report about a
 timed-out circuit. And Tor before 0.4.8 does not start with that option.

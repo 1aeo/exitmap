@@ -1,18 +1,25 @@
 # Review material
 
+> **2026-12-02:** parts of this folder are superseded or corrected; read the note at the top of `exitmap/phase1-review-report.md` first.
+
 This folder exists only in the snapshot on `claude/gallant-newton-bdte6o`.
 It is not part of your `main`.
 
 ## exitmap
 
-The 17 patches for upstream are the branch `phase1-upstream`: one commit
-each on upstream `main`, most important first, optional last. The fourth,
-mr19, is the new fix for circuits which Tor builds on its own or reports
-twice; the sixth, mr16, is the bound on waiting for probes that never report
-back. Submitted
-on 2026-11-28: mr01 as #69 with the merge request !61, mr03 as #70 with !62,
-mr05 as #71 with !63, mr08 as #72 with !64, mr09 as #73 with !65 and mr10 as
-#74 with !66.
+The patches for upstream are the branch `phase1-upstream`, rebuilt on
+2026-12-02 (`6fa72da`) on upstream `main` `6e6e3e24`, in 16 commits. It
+holds !62 and !63 as filed, then MR A (mr19, count only exitmap's own
+circuits; one commit), MR B (start module processes reliably, with mr15;
+three commits), MR C (wait for every module process, but give up after
+600 s without a message: mr16 at 600 s with mr18's guard, and mr02; two
+commits) and MR D (never hang at the end of a run, in place of mr04; three
+commits), in the order in which they are to be filed, then mr08 to mr10
+(!64 to !66), mr12 and mr11. Until then it held the 17 patches which
+`exitmap/phase1-review-report.md` describes (`07ae9a9`, on `d02f923`).
+Submitted on 2026-11-28: mr01 as #69 with the merge request !61, mr03 as #70
+with !62, mr05 as #71 with !63, mr08 as #72 with !64, mr09 as #73 with !65
+and mr10 as #74 with !66. gk merged !61 on 2026-12-01.
 
 - `exitmap/phase1-review-report.md`: the order and the reasons for it, what
   was found in each patch, what changed, what is left for you to decide, and
@@ -23,8 +30,8 @@ mr05 as #71 with !63, mr08 as #72 with !64, mr09 as #73 with !65 and mr10 as
   `mr05/`, `mr08/`, `mr09/`, `mr10/`, each with a `submitted.md`), and the
   runs behind the numbers of mr03 and mr05 (`mr03-mr05-results/`).
 - `exitmap/production/`: what would help to measure on your server for the
-  next merge requests, the results of rounds 1 to 4, the briefs for rounds
-  2 to 5 (`round2.md` to `round5.md`), `evidence.md` with the
+  next merge requests, the results of rounds 1 to 5, the briefs for rounds
+  2 to 6 (`round2.md` to `round6.md`), `evidence.md` with the
   paragraphs for the merge requests of mr16, mr02, mr17 and mr19, and
   `scan_gaps.py`, which summarizes exitmap's debug logs.
 - `exitmap/torsocks/`: the separate fix for upstream issue #46 (mr17), with
@@ -33,7 +40,8 @@ mr05 as #71 with !63, mr08 as #72 with !64, mr09 as #73 with !65 and mr10 as
 - `exitmap/mr18/`: the separate follow-up to mr16 that counts nothing once
   the scan of a module is over, with its merge request text, a reproducer
   without Tor, and the scripts and results of its review. It has its own
-  README.
+  README. Superseded on 2026-12-02: its change is part of MR C, and it is
+  not filed on its own.
 - `exitmap/mr19/`: a new issue found on our server: Tor's own circuits, and
   a second report about one of ours, are counted, so a scan of upstream
   `main` can hang or end early. The issue and merge request texts, the
@@ -68,11 +76,19 @@ tpo/network-health/stem!11 (merge request).
 Its tree is your `main` plus this folder. Its first parent is `main`
 (`e842f99`): upstream exitmap, the 16 patches as they were before mr19,
 mr17, mr18, the three fork-only commits and the port of mr19, in one line.
-The rebuilt `phase1-upstream` (`07ae9a9`, mr19 fourth) gives the same code
-with mr17, mr18 and the fork commits on top. The other parents are the
-single-commit branches mr01 to mr17 (mr01 also as submitted, `cb56066`;
-mr03 with its corrected message, `f64ddd3`), mr18 (one commit on the
-rebuilt `phase1-upstream`, which it brings along), mr19 (one commit on
-upstream `main`) and the snapshot before this one. The stem commit is not
-in this repository; it is the patch file above and the merge request on
-GitLab.
+`phase1-upstream` before its rebuild of 2026-12-02 (`07ae9a9`, mr19 fourth)
+gives the same code with mr17, mr18 and the fork commits on top; the
+rebuilt branch (`6fa72da`) holds the new series instead (see the note at the
+top of `exitmap/phase1-review-report.md`), whose code `main` does not have.
+The other parents are the single-commit branches mr01 to mr17 (mr01 also as
+submitted, `cb56066`; mr03 with its corrected message, `f64ddd3`), mr18 (one
+commit on `07ae9a9`, which it brings along), mr19 (one commit on
+`d02f923`) and the snapshot before this one. Two of them are superseded
+since 2026-12-02 and are not to be filed: `d33d69d` (mr16, with the old
+300 s rationale) and `cf8a081` (mr18); both are folded into MR C. The
+branches of mr02 and mr15 are not filed on their own either (mr02 is folded
+into MR C, mr15 into MR B), mr04's is replaced by MR D and mr07's is
+dropped, and mr06, mr13 and mr14 stay on our fork; mr19's branch
+(`697c1e9`) is MR A's code, and mr17's (`2e4e15a`) stays. The stem commit
+is not in this repository; it is the patch file above and the merge request
+on GitLab.

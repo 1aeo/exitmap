@@ -1,47 +1,221 @@
 # Phase 1 review: the 17 patches for upstream exitmap
 
+> **Superseded in part (2026-12-02).** Our plan of 2026-12-01 and 2026-12-02
+> supersedes what this file decides or recommends on mr02, mr04, mr07, mr15,
+> mr16, mr18 and the 300 s limit of `wait()`. In their place comes the
+> series now on `phase1-upstream`, rebuilt on 2026-12-02 (`6fa72da`) on
+> upstream `main` `6e6e3e24`, which is `d02f923` with !61 (gk merged !61 on
+> 2026-12-01): !62 and !63 as filed; then, to be filed one at a time once
+> those two are merged, MR A, count only exitmap's own circuits (mr19);
+> MR B, start module processes reliably (the fork start method on Python
+> 3.14 too, mr15, and an error for a module process that cannot start);
+> MR C, wait for every module process, but give up after 600 s without a
+> message on the IPC queue (mr16 at 600 s with mr18's guard, and mr02); and
+> MR D, never hang at the end of a run (in place of mr04; mr07 is dropped);
+> then mr08 to mr10 (!64 to !66), mr12 and mr11. mr17 (#46), which shares no
+> file with the series, also waits until !62 and !63 are merged. mr06, mr13
+> and mr14 stay on our fork, and whether the limit also becomes an option
+> (`--idle-timeout`) is not decided. The statements below were wrong or are
+> out of date; paths are relative to `review/exitmap/`.
+>
+> - `phase1-review-report.md`, decision 1, "Why this shape": "That is the
+>   failure of #64." Wrong: #64 was the 5 s timeout which !33 put on the
+>   queue reader's `queue.get()` without catching `queue.Empty`; the reader
+>   died at the first 5 s without a message, and from then on no stream was
+>   attached and nothing was counted (fixed by juga's !35 on 2026-03-02).
+>   Correct: "Without the reset, the build delay counts, and the last exit
+>   is given up while its probe runs. #64's timeout also counted during the
+>   build delay, which is what the two have in common."
+> - The same place: "The constant is 300 because that is what exitmap gives
+>   Tor to start, and well above the 40 seconds Tor has for a circuit and
+>   the two minutes it keeps an unattached stream";
+>   `phase1-upstream-issue-drafts.md`, section 6, "Why five minutes", and
+>   the sentences for it in `production/evidence.md` (mr16, "For 'Why five
+>   minutes'"). Wrong reasons: the time exitmap gives Tor to start has
+>   nothing to do with the end of a scan (and is 90 s on our fork);
+>   `CircuitBuildTimeout` counts only once the connection to the first hop
+>   is open, and `SocksTimeout` bounds an unattached stream, not a circuit.
+>   A circuit whose first hop does not finish its handshake fails when Tor
+>   closes that connection, 299 to 301 s after its last write
+>   (`KeepalivePeriod`), and each write restarts that time; with one stalled
+>   step Tor needs about 431 s to fail such a circuit or 471 s to build it
+>   (estimated from Tor's code). Five minutes is therefore about as long as
+>   Tor's own wait, not well above it.
+> - `production/evidence.md` (mr16, "For 'Why five minutes'") and
+>   `production/README.md` (round 2, item 1): "about five minutes" should
+>   read "299 to 301 s after its last write on that connection
+>   (`KeepalivePeriod`); each write restarts that time, so a circuit can
+>   stay pending for longer than five minutes".
+> - The advice to keep 300 s (`phase1-review-report.md`, decision 1, "What
+>   is left to decide", and finding 6; the note at the end of the mr16
+>   section of `production/evidence.md`; `production/README.md`, round 4,
+>   item 7) is withdrawn. In our scans on the Tor network the longest waits
+>   at the end of a scan were for circuits: the three longest whose logs we
+>   read, 271.5, 270.8 and 260.9 s without a message, ended when Tor failed
+>   the scan's last circuit, 294, 304 and 297 s after the last circuit
+>   request. `wait()`'s clock stayed lower only because, without a build
+>   delay, the last probes reported 22.5 to 36 s after that request. At
+>   exitmap's default build delay that margin is gone: in round 5's scans at
+>   that delay the wait without a message took all but 0 to 4.6 s of the
+>   time from the last request to the end of the scan (up to 270.3 of
+>   274 s). The longest such wait measured is 277.5 s, in a scan without a
+>   build delay. At 300 s, `wait()` races Tor and can count as failed a
+>   circuit which Tor would still build (emulated: a last circuit built
+>   after 400 s was given up after 302.5 s with 300 s, and probed with
+>   600 s). Our own rule (`production/README.md`, section 1: a silence above
+>   about 200 s needs a larger limit) was met and not applied. MR C applies
+>   it with 600 s, six times the longest silence measured while a probe ran
+>   (97 s, `rtt`); the price is that a stuck scan ends ten minutes after the
+>   last message instead of five.
+> - `phase1-review-report.md`, decision 1, "What it costs": "A healthy scan
+>   is not changed." Correct: "With mr02, a healthy scan with failed
+>   circuits waits for its last probes instead of terminating them, so none
+>   is lost, and it can take longer. The limit changes a healthy scan only
+>   if its last circuit waits about five minutes for its first hop, or a
+>   probe stays silent for five minutes at the end, with no message from any
+>   probe in that time" (ten minutes with MR C).
+> - The same decision, "What is left to decide": "the maintainers lost weeks
+>   of reports to scans that never ended (#61)" as a reason for mr16. #61's
+>   hang was a deadlock inside stem after Tor died (gk's instrumented log
+>   ends in `close_circuit()` in the queue reader), which no limit on
+>   `wait()` ends: "mr16 ends scans in which a probe never reports back; the
+>   Tor-death hangs of #61 are for !62, !63 and stem!11."
+> - The same place: "The bound covers `wait()` only, not a main thread stuck
+>   inside stem while circuits are being created". Incomplete: "The bound
+>   covers `wait()` only: not a thread stuck inside stem (the main thread
+>   while circuits are created; the queue reader, which !63 leaves behind
+>   after 5 s), and not a Tor that stops answering without closing the
+>   connection. Keep the outer timeout."
+> - The same place: "use `timeout -s INT 8h bin/exitmap …`". On upstream
+>   `main` a SIGINT does not end a scan stuck in stem's deadlock after Tor
+>   died while the main thread was inside a request (emulated: still hung
+>   20 s later), and with our patches before MR D a SIGINT that also stops
+>   Tor while an event callback waits for a reply can deadlock the shutdown
+>   (emulated: 3 of 3 runs, with a reply delayed by 3 s). MR D makes no
+>   request to Tor and does not wait for the queue reader after an
+>   exception, so one SIGINT ends such a run (emulated: exit 1 within
+>   0.11 s); stem!11 removes the deadlock. Use
+>   `timeout -s INT -k 2m <hours>`, whose SIGKILL ends a run that SIGINT
+>   does not.
+> - `phase1-review-report.md`, "The order": "with mr03 in 6 or 7" should
+>   read "with mr03 in 6".
+> - Finding 3 (mr05): "the three confirmed ways" holds now that the third
+>   has been reproduced (see the item on #71 below). "The second of the
+>   three (Tor died) is only cured together with mr03" should read: "With
+>   mr03, exitmap exits 5 s after `shutdown()` gives up on the reader, which
+>   stays blocked inside stem until exit; stem!11 releases it."
+> - Finding 5 (mr15), "The bug is in upstream today", and
+>   `phase1-upstream-issue-drafts.md`, section 5, "exitmap forks a process
+>   for every probe": only with the fork start method, the default on Linux
+>   up to Python 3.13.
+> - `phase1-upstream-issue-drafts.md`, section 7 (mr02): "Every scan with
+>   failed circuits (3–6% is normal, see #4) silently loses the results of
+>   the exits probed last" is overstated. Correct: "With F failed circuits
+>   it stops waiting for up to F of the probes still running at the end. On
+>   the Tor network that cost 1 or 2 probes in 6 of 16 scans without a build
+>   delay (none of 16 with the fix), and `main` at its default build delay
+>   lost a running probe in 7 of 16 scans; no scan with the fix has run at
+>   that delay." The counts in `production/README.md` (round 1, item 3) and
+>   `production/evidence.md` (mr02), with none lost at `-d 2`, stay true;
+>   they do not mean that only scans without a build delay lose probes.
+> - `phase1-review-report.md`, "How this was checked": "There was no access
+>   to the Tor network" is out of date. Correct: this session had no access
+>   to the Tor network; the measurements of rounds 1 to 5 come from our
+>   server, and Tor's timing was checked against its source (tag
+>   tor-0.4.9.15).
+> - `mr18/README.md` ("Not changed"; the same in `mr18/mr-description.md`,
+>   "Not changed here"): "After a give-up, that needs a circuit to stay
+>   pending for longer than the five minutes of the give-up" understates it.
+>   Correct: "After a give-up on a circuit which waits for its first hop,
+>   Tor usually reports it within seconds, often after the next module has
+>   added its listener." With MR C's 600 s it takes a circuit which Tor
+>   reports more than 600 s after its request.
+> - `../stem/README.md`, "Questions the maintainers may ask", first answer:
+>   "!36 added one place, `remove_event_listener()` in `shutdown()`" and
+>   "exited before !36" are imprecise. Correct: "!36 added `wait()`, the
+>   reader's join and `controller.close()` without limits, and
+>   `remove_event_listener()` in `shutdown()`; that one call is why the case
+>   of gk's own steps, which exited between !33 and !36, hangs again"
+>   (emulated).
+> - `phase1-review-report.md`, finding 2 (mr03): "Tor dying while the main
+>   thread is inside `new_circuit()`" means stem's
+>   `Controller.new_circuit()`, which `iter_exit_relays()` calls, not
+>   `EventHandler.new_circuit()`.
+> - `phase1-upstream-issue-drafts.md`, section 6 (mr16), "Fix" ("once no
+>   module process has sent a message for five minutes"), and the report's
+>   decision 1, "What mr16 does": the clock is the time since the later of
+>   `wait()`'s start and the last item read from the IPC queue; those items
+>   include the main process's own report for a circuit without a
+>   descriptor, and circuit events do not reset it.
+> - `torsocks/issue46-comment.md`: "We could only test off the public
+>   network" is out of date; `production/evidence.md` (mr17) has the numbers
+>   from the Tor network and the sentences to use instead.
+> - `phase1-review-report.md`, "The order" (row 4 and the point on mr19):
+>   round 3's "at least 16 of 43 scans" is not wrong, but the deployment's
+>   numbers supersede it: at least 38 of 78 scans ended with circuits
+>   unresolved before mr19, none of 48 with it (rounds 4 and 5).
+> - `phase1-upstream-issue-drafts.md`, section 3, case 3, the text of #71 as
+>   filed, which stays as it is: "terminated while it was writing to the
+>   queue and still holds the queue's write lock" should read "terminated
+>   while its feeder thread held the queue's write lock, which then stays
+>   taken". The case has been reproduced since, with the real `EventHandler`
+>   and writers terminated in a loop: 12 of 12 `shutdown()` calls hung on
+>   upstream's code; with !63, 6 of 6 returned after 5 s with its warning.
+> - `phase1-review-report.md`, "What changes on your `main`", the point on
+>   mr18: "no report from a module process and no circuit event that arrives
+>   after the end of a module's scan is counted" is too broad: a circuit
+>   event of an earlier module that arrives after the next module of the run
+>   has added its listener is counted by that module (emulated). mr18's
+>   merge request text names this limit.
+
 The patches exist in two forms.
 
-- **One branch for upstream.** `phase1-upstream` holds all 17 as single
-  commits on upstream `main` (`d02f923`, unchanged upstream since
-  2026-08-05), most important first. Every commit passes the tests and
-  flake8 on its own, so upstream can stop taking them at any point.
+- **One branch for upstream.** `phase1-upstream` held all 17 as single
+  commits on `d02f923` (upstream `main` from 2026-08-05 until gk merged !61
+  on 2026-12-01), most important first, until its rebuild of 2026-12-02
+  (see the note above). Every commit passed the tests and flake8 on its own,
+  so upstream could stop taking them at any point.
 - **One branch per patch.** `mr01/…` to `mr16/…` and `mr19/…` each hold one patch alone on
-  upstream `main`, for separate merge requests. Their names still carry the
-  old numbers; the order is the table below. They exist as branches only in
-  this session; on GitHub they are parents of the snapshot (see "The snapshot
-  branch, your `main` and `phase1-upstream`").
+  `d02f923` (upstream `main` until 2026-12-01), for separate merge requests.
+  Their names still carry the old numbers; the order is the table below.
+  They exist as branches only in this session; on GitHub they are parents of
+  the snapshot (see "The snapshot branch, your `main` and `phase1-upstream`").
 
 Every one of these commits has `1aeo <tor@1aeo.com>` as author and committer,
 is unsigned and carries no trailer (decision 3). Two more fixes are ready as
 branches of their own and are not part of `phase1-upstream`: mr17 for the
 open upstream issue #46 (see "Separate: the torsocks fix") and mr18, which
-removes a limit of mr16 and goes after it (see "Separate: mr18").
+removes a limit of mr16 and goes after it (see "Separate: mr18"; since the
+rebuild of 2026-12-02 it is part of MR C).
 
 **Submitted so far** (2026-11-28): mr01 as #69 with the merge request !61,
 mr03 as #70 with !62, mr05 as #71 with !63, mr08 as #72 with !64, mr09 as
 #73 with !65, mr10 as #74 with !66, and the stem fix as stem#11 with
 stem!11. Each exitmap merge request carries your note `@gk to review`.
-Nothing else has been pushed to GitLab.
+Nothing else was pushed to GitLab from this session. gk merged !61 on
+2026-12-01, unchanged; upstream `main` is now `6e6e3e24`.
 
 **Changed on 2026-11-29.** mr19 (Tor's own circuits and second reports,
 found in the measurements on our server, see `mr19/`) entered the series as
 number 4, after the submitted mr05. `phase1-upstream` was rebuilt
-(`07ae9a9`): mr19 is its fourth commit, and the commits after it differ from
-the earlier ones only where mr19 touches them: mr02's message and its
-comment on the exit-relay check, and `purpose` and `build_flags` on the
-circuit events in the tests of mr02 and mr13 (and of mr18, now `cf8a081`).
-Your `main` is `e842f99`, the earlier `main` plus the port of mr19, moved
-as a fast-forward with your approval. Its code is the same as the rebuilt
-series with mr17, mr18 and the fork commits on top, file by file. Test runs
-and numbers below which name `a212bd7` were made before this change.
+(`07ae9a9`, replaced on 2026-12-02): mr19 was its fourth commit, and the
+commits after it differ from the earlier ones only where mr19 touches them:
+mr02's message and its comment on the exit-relay check, and `purpose` and
+`build_flags` on the circuit events in the tests of mr02 and mr13 (and of
+mr18, now `cf8a081`). Your `main` is `e842f99`, the earlier `main` plus the
+port of mr19, moved as a fast-forward with your approval. Its code is the
+same as that series (`07ae9a9`) with mr17, mr18 and the fork commits on
+top, file by file. Test runs and numbers below which name `a212bd7` were
+made before this change.
 
 On GitHub, this session pushes the snapshot `claude/gallant-newton-bdte6o`,
 which holds everything: `main`, the single branches and this folder. On
 2026-11-29 it also moved `main` to `e842f99`, a fast-forward, with your
 approval. You created `phase1-upstream` and deleted the old `mrNN` branches;
-moving `phase1-upstream` to the rebuilt branch is a force push you run
-yourself (see "The snapshot branch, your `main` and `phase1-upstream`").
+`phase1-upstream` was moved to the rebuilt `07ae9a9` on 2026-11-30, as you
+asked, and to `6fa72da`, rebuilt on upstream `main` `6e6e3e24`, on
+2026-12-02, with your approval (see "The snapshot branch, your `main` and
+`phase1-upstream`").
 
 In the table under "What the review changed", "before" is the branch as it
 was on GitHub until you deleted it on 2026-11-28, and "after" the revised
@@ -155,17 +329,20 @@ prefix of the branch breaks one of the rules above.
 recommended, next to mr12 and mr11: upstream issue #46 reports what it
 fixes, and neither the DNS modules nor dnshealth are affected. It shares no
 file with the 17 and no rule involves it, so send it as its own merge
-request at any time; I would send it with the first group. See "Separate:
-the torsocks fix".
+request at any time; I would send it with the first group. Since 2026-12-01
+our plan holds it back until !62 and !63 are merged (see the note at the
+top). See "Separate: the torsocks fix".
 
 **What I would not offer.** mr04 and mr07 (16 and 17) have no effect anyone
 can observe, and each would cost the maintainers an issue and a review. All
-three rankings say to leave them out. They are last so that you can cut
-them: offer `phase1-upstream~2` in place of `phase1-upstream`. mr13 and mr14
-(14 and 15) are extensions nobody upstream asked for, and each can break a
-module outside the tree: a `probe()` without `**kwargs`, a `teardown()`
-without parameters. Your dnshealth module uses both, which is the reason to
-offer them.
+three rankings say to leave them out. They were last so that you could cut
+them with `phase1-upstream~2`; since the rebuild of 2026-12-02 the branch
+has neither: mr07 is dropped, and MR D replaces mr04 (see the note at the
+top). mr13 and mr14 (14 and 15) are extensions nobody upstream asked for, and
+each can break a module outside the tree: a `probe()` without `**kwargs`, a
+`teardown()` without parameters. Your dnshealth module uses both, which was
+the reason to offer them; since the rebuild of 2026-12-02 they stay on our
+fork, as does mr06 (see the note at the top).
 
 ## Four things to decide
 
@@ -173,8 +350,9 @@ offer them.
 
 You asked whether "a probe that never reports back blocks the scan" is how
 exitmap works today, and then for the bound as a patch. It is written: the
-sixth commit of `phase1-upstream`, and alone on upstream `main` as the
-branch `mr16/bound-module-wait`.
+sixth commit of `phase1-upstream` (before the rebuild of 2026-12-02; now
+the first commit of MR C, at 600 s), and alone on upstream `main` as the
+branch `mr16/bound-module-wait` (superseded since 2026-12-02).
 
 **How exitmap behaves without it.**
 
@@ -346,7 +524,7 @@ and ran them against the emulator with the limit at 5 seconds:
 
 Decided: one issue per patch, as you wanted. mr01 went in that way on
 2026-11-28 (#69, !61), and mr03 and mr05 the same day as a pair (#70, !62
-and #71, !63); what was sent is in `review/exitmap/gitlab/`. What follows is how this was set out before.
+and #71, !63); what was sent is in `review/exitmap/gitlab/`. gk merged !61 on 2026-12-01. What follows is how this was set out before.
 
 The branch and the 17 issue texts are prepared; the text of one issue that
 covers the whole branch is not written. `phase1-upstream` is what gk
@@ -479,8 +657,9 @@ In the order of the branch.
   to die after all circuits were requested (current `main` checks the
   controller once at that point). The single branch (`f64ddd3`) and its
   texts in `review/exitmap/gitlab/mr03/` say so; the commit on
-  `phase1-upstream` (`b56db8b`) keeps the earlier sentence, with the same
-  code.
+  `phase1-upstream` (`b56db8b`) kept the earlier sentence, with the same
+  code, until the rebuild of 2026-12-02: its copy there now (`f402c77`)
+  has the message of `9b3f83f`, as filed.
 
 ### 3. mr05 — Bound queue-reader shutdown in EventHandler
 - `put(None, timeout=1.0)` was a no-op on an unbounded queue, and the guard
@@ -522,7 +701,9 @@ In the order of the branch.
   four reviews of the patch and its texts; their findings are applied (see
   `mr19/README.md`).
 - In the series it adds its tests to the file which mr03 creates. Its single
-  branch, for upstream `main` while !62 is open, creates that file itself.
+  branch, for upstream `main` while !62 is open, creates that file itself;
+  under our plan of 2026-12-01 and 2026-12-02, MR A is filed only after !62
+  and !63 are merged (see the note at the top).
 
 ### 5. mr15 — Do not fork module processes while a log message is written (new)
 - Not one of your branches. Local branch `mr15/fork-safe-logging`, one commit
@@ -736,9 +917,10 @@ In the order of the branch.
   no longer leaves its reference file in `/tmp`.
 - If this and mr14 both land, this call must pass `stats=stats`, and the one
   that lands second has to carry it (mr14 in the order above). Git, the tests
-  and flake8 all stay quiet if it is forgotten. `phase1-upstream` has the
+  and flake8 all stay quiet if it is forgotten. `phase1-upstream` (before
+  the rebuild of 2026-12-02, which leaves mr06 and mr14 to our fork) had the
   change, plus a stricter assertion in mr06's test that fails without it;
-  both sit in its mr14 commit, which therefore differs from the mr14 branch
+  both sat in its mr14 commit, which therefore differed from the mr14 branch
   by those two lines.
 - Needs mr01 before it: if `teardown()` raises when no exit was selected, the
   run stops there, and without mr01 it ends with status 0 and no message.
@@ -772,6 +954,9 @@ In the order of the branch.
   26-line test with six patches is gone.
 
 ## If you submit them as separate merge requests
+
+This section is about the 17 patches and their single branches as they
+were before the rebuild of `phase1-upstream` on 2026-12-02.
 
 Of the 120 pairs of the first 16 single branches, one conflicts in a source file: mr03
 and mr16 both turn the single line of `wait()` into a loop. The resolution
@@ -861,9 +1046,9 @@ and were already on `main`:
 `claude/gallant-newton-bdte6o` is the snapshot. Its tree is your `main` plus
 the `review/` folder. Its first parent is `main` (`e842f99`); the single
 branches mr01 to mr19 (mr01 also as it was submitted, `cb56066`; mr18 as
-rebuilt on the new `phase1-upstream`) are further parents, and so is the
-snapshot before it. Keep this branch: it is the only GitHub branch that
-holds the single branches.
+rebuilt on `07ae9a9`, the `phase1-upstream` of 2026-11-29, replaced on
+2026-12-02) are further parents, and so is the snapshot before it. Keep
+this branch: it is the only GitHub branch that holds the single branches.
 
 Your `main` is linear. On top of the 16 commits of the earlier
 `phase1-upstream` (`a212bd7`) it has six more:
@@ -882,26 +1067,33 @@ passes on Python 3.10 to 3.13 and flake8 is clean. This session moved
 `main` from `ffdda25` to `e842f99` on 2026-11-29, a fast-forward, with your
 approval.
 
-`main`'s history keeps the earlier commits, with mr19 on top. The rebuilt
-`phase1-upstream` (`07ae9a9`) has mr19 as its fourth commit instead, and
+`main`'s history keeps the earlier commits, with mr19 on top. The
+`phase1-upstream` rebuilt on 2026-11-29 (`07ae9a9`, replaced on 2026-12-02)
+has mr19 as its fourth commit instead, and
 with mr17, mr18 (`cf8a081`) and the three fork commits on top it gives
 exactly the code of `main`: no file differs. So `main` needs no force push.
 If you want its history to follow the new order as well, that is a rebuild
-and a force push; say so.
+and a force push; say so. Since 2026-12-02 `phase1-upstream` (`6fa72da`)
+holds the series of the note at the top instead, whose code `main` does not
+have.
 
 The first fork commit needed three adaptations: the `RELIABLE_FIRST_HOP` shim
 moved to the new place in `iter_exit_relays()`, one dnshealth test uses the
 new `Statistics` names, and dnshealth computes `unresolved_failures` from the
 counters, because the `_early_failed` attribute it used to read is gone.
 (`stats=stats` for the second `teardown()` call is in the mr14 commit of
-`phase1-upstream`, see mr06 above.) The second one (PR #21, the dnshealth
-error prefixes) applies unchanged on top. The lock commit brings
+`phase1-upstream` before the rebuild of 2026-12-02, see mr06 above.) The
+second one (PR #21, the dnshealth error prefixes) applies unchanged on top.
+The lock commit brings
 `_early_failed` back, now inside `Statistics` and under a lock; dnshealth
 does not read it.
 
 `phase1-upstream` on GitHub was moved from `a212bd7` to the rebuilt
 `07ae9a9` on 2026-11-30, as you asked, with `--force-with-lease`. `a212bd7`
-is still in the history of `main`.
+is still in the history of `main`. On 2026-12-02 it was rebuilt on upstream
+`main` `6e6e3e24` and moved from `07ae9a9` to `6fa72da`, with your approval
+(see the note at the top); `07ae9a9` is still reachable as the parent of
+`cf8a081`.
 
 **The git commands, in order.** In your clone of `1aeo/exitmap` from GitHub.
 
@@ -950,6 +1142,13 @@ git branch -f mr17/send-queue-once 2e4e15a6a55cad83651081117655158d06883995
 git branch -f mr18/ignore-late-events cf8a0811af54e13aa8c773dc71f5b778a8ced57e
 git branch -f mr19/count-own-circuits 697c1e9adf67ae671c7bf053c33ca2c8ef9ab47e
 ```
+
+`mr16/bound-module-wait` (`d33d69d`) and `mr18/ignore-late-events`
+(`cf8a081`) are superseded since 2026-12-02 and are not to be filed: both
+are folded into MR C. The branches of mr02 and mr15 are not filed on their
+own either (mr02 is folded into MR C, mr15 into MR B), mr04's is replaced
+by MR D and mr07's is dropped, and mr06, mr13 and mr14 stay on our fork;
+mr19's branch (`697c1e9`) is MR A's code, and mr17's (`2e4e15a`) stays.
 
 For GitLab nothing here pushes; each push there needs your approval first.
 
@@ -1000,17 +1199,23 @@ to change the commit to "Closes #46" if gk agrees.
 `review/exitmap/torsocks/mr-description.md`, then post
 `review/exitmap/torsocks/issue46-comment.md` in #46 with the number of the
 merge request. Any time, independent of the 17; a reviewer found no reason
-to put it into the branch, which would renumber patches 13 to 17.
+to put it into the branch, which would renumber patches 13 to 17. Since
+2026-12-01 our plan holds it back until !62 and !63 are merged (see the
+note at the top).
 
 ## Separate: mr18, late reports after the give-up
 
-Not part of `phase1-upstream`. It is ready as the branch
-`mr18/ignore-late-events` (`cf8a081`, one commit on the rebuilt
-`phase1-upstream`, `07ae9a9`; before mr19 entered the series it was `fc40ee8`
-on `a212bd7`, with the same code; author and committer
-`1aeo <tor@1aeo.com>`, no trailers), with its texts and evidence in
-`review/exitmap/mr18/`. You asked for it on 2026-11-28, after the outside
-review had found the race and its proposed lock did not close it.
+Superseded on 2026-12-02: mr18's change is part of MR C's first commit on
+the rebuilt `phase1-upstream` (`2aa3a22`), and `cf8a081` is not to be filed
+(see the note at the top).
+
+Not part of `phase1-upstream` before its rebuild of 2026-12-02. It was
+ready as the branch `mr18/ignore-late-events` (`cf8a081`, one commit on
+`07ae9a9`, the `phase1-upstream` of 2026-11-29; before mr19 entered the
+series it was `fc40ee8` on `a212bd7`, with the same code; author and
+committer `1aeo <tor@1aeo.com>`, no trailers), with its texts and evidence
+in `review/exitmap/mr18/`. You asked for it on 2026-11-28, after the
+outside review had found the race and its proposed lock did not close it.
 
 **The bug.** When mr16's `wait()` gives up, it counts the circuits that are
 neither built nor failed as failed and the module processes that have not
@@ -1122,8 +1327,9 @@ scripts are in this session's scratch space.
 
 ## How this was checked
 
-- Every commit of `phase1-upstream` passes the tests and flake8 on its own
-  on Python 3.10 to 3.13 (64 runs on a212bd7, 2026-11-28). After mr19
+- Every commit of `phase1-upstream` (before the rebuild of 2026-12-02)
+  passed the tests and flake8 on its own on Python 3.10 to 3.13 (64 runs on
+  a212bd7, 2026-11-28). After mr19
   entered the series, every commit of the rebuilt branch (`07ae9a9`) and mr18
   passed again with Python 3.13, the tip and mr18 also with 3.10 to 3.12
   (`mr19/results/series-tests.txt`). The tip of the earlier branch
@@ -1171,3 +1377,6 @@ scripts are in this session's scratch space.
   fork's lock) and the torsocks fix, against a private network of three Tor
   relays on this machine. Statements about how the public network times its
   events are from those runs and from Tor's documentation.
+- The rebuilt `phase1-upstream` (2026-12-02, `6fa72da`): every commit passed
+  the tests on Python 3.10 to 3.13, 3.14.6 and 3.15.0b4 (a beta), and flake8
+  is clean (31 tests at the first commit, 68 at the tip).

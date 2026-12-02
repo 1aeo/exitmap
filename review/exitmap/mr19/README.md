@@ -2,8 +2,9 @@
 
 A new upstream issue, found in the measurements on our server (rounds 1 and
 2, `../production/`). It does not depend on any of our other patches; in
-`phase1-upstream` it is number 4, after the submitted mr05 (see the end of
-this file).
+`phase1-upstream` it was number 4, after the submitted mr05, and since the
+rebuild of 2026-12-02 it is MR A, the third commit (`82de85c`), after !62
+and !63 (see the end of this file).
 
 On upstream `main`, exitmap counts every CIRC event in which Tor reports a
 circuit as built or failed. Two kinds of events are counted (we saw both
@@ -55,7 +56,9 @@ which have build flags.
   issue's number.
 - `0001-Count-only-our-own-circuits-and-each-only-once.patch`: the commit
   (branch `mr19/count-own-circuits`, `697c1e9`, on upstream `main`
-  `d02f923`).
+  `d02f923`). MR A's commit on `phase1-upstream` (`82de85c`) makes the same
+  change to `src/`; its message has one more paragraph, on how the filter
+  depends on the way Tor reports the circuits which a controller creates.
 - `repro/own_circuits.py` and `results/own_circuits.txt`: the reproducer
   and its output on upstream `main` and with the fix.
 - `results/tests.txt`: tests and flake8 with Python 3.10 to 3.13, for the
@@ -90,6 +93,18 @@ which have build flags.
   moved to `e842f99` on 2026-11-30: before, at least 38 of 78 scans had
   ended with 1 to 3 circuits unresolved; in the 16 scans of its first cron
   run with mr19, none.
+- On the Tor network (round 5, 2026-12-01): ten more pairs of upstream
+  `main` and the single branch: 5 of 10 scans of `main` ended with one or
+  two of exitmap's circuits neither built nor failed, none of 10 with mr19
+  (rounds 4 and 5: 7 of 13 against 0 of 13, Fisher p = 0.005 two-sided),
+  with no measurable difference in duration (-8 s, p = 0.89). Round 1's
+  Task 1c three times each with `ffdda25` and `e842f99`, alternately: 21 of
+  48 sub-scans with `T - S - W` above 0 before, none of 48 after. The runs
+  with mr19 took longer in each pair (1410-1485 s against 1084-1301 s), as
+  each sub-scan waits for its own last circuits (27 of 48 ended more than
+  250 s after the last circuit request, 8 of 48 without); the earlier runs
+  of the task (1256 s without mr19, 1121 s with it) vary about as much. The
+  deployment's cron runs with `e842f99`: none of 48.
 
 ## Not changed here
 
@@ -107,14 +122,14 @@ which have build flags.
 Decided on 2026-11-29: not filed yet; ranked into the series as number 4,
 after the submitted mr05 and before mr15, mr16 and mr02; our `main` updated.
 
-- `phase1-upstream` was rebuilt (`07ae9a9`). mr19 is its fourth commit
-  (`935bf61`), which adds its tests to the file that mr03 creates. The
-  commits after it are the earlier ones, cherry-picked, with three
-  changes: mr02's message no longer says that failed circuits which we did
-  not create "cannot be told apart" (it names the circuits counted twice
-  which remain, and why its check of the exit relay stays), mr02's comment
-  on that check says what still reaches it, and the circuit events in the
-  tests of mr02 and mr13 carry `purpose` and `build_flags`.
+- `phase1-upstream` was rebuilt (`07ae9a9`, replaced on 2026-12-02). mr19
+  was its fourth commit (`935bf61`), which adds its tests to the file that
+  mr03 creates. The commits after it are the earlier ones, cherry-picked,
+  with three changes: mr02's message no longer says that failed circuits
+  which we did not create "cannot be told apart" (it names the circuits
+  counted twice which remain, and why its check of the exit relay stays),
+  mr02's comment on that check says what still reaches it, and the circuit
+  events in the tests of mr02 and mr13 carry `purpose` and `build_flags`.
 - mr18 was rebuilt on top (`cf8a081`): the same code, the same fields on its
   test's circuit events, and the last paragraph of its message names a
   circuit counted twice rather than a failed circuit which we did not
@@ -125,11 +140,14 @@ after the submitted mr05 and before mr15, mr16 and mr02; our `main` updated.
   mr19's issue as `#P`. The review report has mr19 in the order table and
   in the findings.
 - Our `main` is `e842f99` (moved as a fast-forward). With mr17, mr18 and the
-  fork commits on top, the rebuilt `phase1-upstream` gives exactly the code
-  of `main`.
-- When it is filed: while !62 is open, submit the single branch
-  `mr19/count-own-circuits` (`697c1e9`, on upstream `main`); once !62 is
-  merged, cherry-pick `935bf61` and drop the sentence "!62 adds
-  `test/test_eventhandler.py` too, ..." from the merge request text. Add
-  `Closes #<issue>.` to the commit message before pushing, as for !61 to
-  !66.
+  fork commits on top, the `phase1-upstream` rebuilt on 2026-11-29
+  (`07ae9a9`, replaced on 2026-12-02) gives exactly the code of `main`.
+- When it is filed: under our plan of 2026-12-01 and 2026-12-02 (see the
+  note at the top of `../phase1-review-report.md`), only after !62 and !63
+  are merged. Then cherry-pick `82de85c` (MR A on `phase1-upstream` since
+  the rebuild of 2026-12-02; before, `935bf61`) onto upstream `main` and
+  drop the sentence "!62 adds `test/test_eventhandler.py` too, ..." from
+  the merge request text. Add `Closes #<issue>.` to the commit message
+  before pushing, as for !61 to !66. Before that plan, the single branch
+  `mr19/count-own-circuits` (`697c1e9`, on `d02f923`) was to be submitted
+  while !62 was open.

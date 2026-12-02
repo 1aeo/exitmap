@@ -2,15 +2,22 @@
 """
 Summarize one or more exitmap logs, one line per module scan: circuits,
 probes, probes lost, what shutdown() found still running, whether wait()
-gave up, and the silences that the time limit of wait() (mr16) measures,
+gave up, the silences that the time limit of wait() (mr16) measures,
 i.e. the gaps between two messages from module processes after the last
-circuit was requested.
+circuit was requested, the errors and warnings about exitmap's own parts,
+the events of Tor's own circuits which exitmap ignores, and the circuit
+requests which Tor refused or did not answer.  "Newer code" below means
+phase1-upstream as rebuilt in December 2026, and code which takes its
+patches; "our main" means our fork's main branch.
 
 usage: scan_gaps.py [--context N] [--width W] exitmap.log [exitmap.log ...]
 
 Columns:
   circuits         circuits the scan requested
-  probes started   "is built.  Now invoking probing module"
+  probes started   "is built.  Now invoking probing module", less "Not
+                   starting a module process for circuit ...", which newer
+                   code logs after that line if the scan ended in between,
+                   so that no process was started
   failed           failed circuits in the summary line; this includes
                    failed circuits which exitmap did not create
   reports          module processes which reported back
@@ -26,7 +33,9 @@ Columns:
   listener errors  stem's "Event listener raised an uncaught exception",
                    e.g. the KeyError of upstream main for a circuit which
                    exitmap did not create
-  gave up          wait() gave up on silent module processes (mr16)
+  gave up          wait() gave up on silent module processes (mr16): "No
+                   message from a module process for N seconds", or in
+                   newer code "No message on the IPC queue for N seconds"
   silence while    the longest time after the last circuit request in which
   a probe ran      no module process sent a message although at least one was
                    running; "-" if there was none.  In the other silences
@@ -39,8 +48,61 @@ Columns:
                    because the run was killed.  The silences then last
                    until the last line of the scan.
 
+The columns after these count lines which only newer code logs, so logs
+of older code give 0, "-" or "no" there, except where said:
+
+  reader died      "Thread reading from IPC queue died": the thread which
+                   reads the IPC queue raised an exception (its traceback
+                   follows the line)
+  reader gone      lines saying that this thread is gone: "Thread reading
+                   from IPC queue is gone" when wait() ends the scan
+                   because of it, and "Terminating because the thread
+                   reading from the IPC queue is gone" when exitmap stops
+                   requesting circuits because of it, so usually 2 if the
+                   thread was gone before the last circuit request
+  reader did not   "Thread reading from IPC queue did not terminate": the
+  terminate        thread had not stopped 5 s after shutdown() asked it to
+                   (our main logs it as well)
+  killed           "Killing PID ..., which did not terminate": a module
+                   process still ran 5 s after shutdown() had sent it
+                   SIGTERM, and was killed
+  could not start  "Could not start module process", one line per module
+                   process which could not be started
+  failed to load   "Failed to load module": the module could not be
+                   imported (all versions log it)
+  not forked       the start method named in the warning "Module processes
+                   are started with "...", not forked", which exitmap logs
+                   once per run, before it starts Tor, so it is shown for
+                   every scan of that run; "no" without the warning
+  ignored events   "Ignoring ... event of circuit ... with purpose ... and
+                   build flags ..." (mr19, in our main since e842f99):
+                   events of Tor's own circuits, and Tor's second reports
+                   about exitmap's circuits, which exitmap does not count
+  ignored events   the same, counted by status, purpose and build flags,
+  by status,       e.g. "FAILED MEASURE_TIMEOUT none: 4"
+  purpose, build
+  flags
+  not created      circuit requests which Tor refused or did not answer, in
+                   logs of all versions: "could not be created: ..."
+                   (upstream's code, debug level) or "failed because:
+                   CREATION_FAILED (...)" (our main, info level).  exitmap
+                   counts each as a failed circuit; if Tor then reports the
+                   circuit as failed as well, as it can after a 551, exitmap
+                   counts it twice
+  not created by   the same by Tor's reply: its code where stem reports only
+  reply            the code, e.g. 551 for "551 Couldn't start circuit"; its
+                   text without quoted names where stem reports only the
+                   text (Tor's 512 and 552 replies, e.g. "No such router"
+                   for a 552); and "no reply" where stem's exception has no
+                   text, e.g. because Tor had died
+
 Most of these lines are logged at debug level.  For a log written at info
-level, the columns which need them say n/a.
+level, the columns which need them say n/a: probes started, reports, lost,
+alive at shutdown, ignored, the two silence columns, ignored events and its
+breakdown, and not created and its breakdown unless the scan has our
+main's info lines about failed circuits ("Circuit with exit relay ... and
+first hop ... failed because: ...").  The errors and warnings are logged at
+every level.
 
 --context N prints, for each scan, the N lines after the start and the N
 lines before the end of its longest silence, each cut to W characters
@@ -50,6 +112,7 @@ Python 3, no dependencies.
 """
 import argparse
 import re
+from collections import Counter
 from datetime import datetime
 
 STAMP = re.compile(r"^(\d{4}-\d\d-\d\d \d\d:\d\d:\d\d,\d{3}) ")
@@ -60,20 +123,70 @@ EVENTS = [
     ("message", re.compile(r"Read from queue: |Closing finished circuit ")),
     ("report", re.compile(r"Closing finished circuit ")),
     ("started", re.compile(r"is built\.  Now invoking probing module")),
+    ("not_started", re.compile(r"Not starting a module process for circuit ")),
     ("alive", re.compile(r"Terminating remaining PID ")),
     ("ignored", re.compile(r"Ignoring circuit \S+ which we did not create")),
     ("listener", re.compile(r"Event listener raised an uncaught exception")),
-    ("gave_up", re.compile(r"No message from a module process for \d+ seconds")),
-    ("summary", re.compile(r"Ran \d+ module\(s\) in .* and (\d+)/(\d+) circuits failed")),
+    ("gave_up", re.compile(r"No message (?:from a module process|on the IPC "
+                           r"queue) for \d+ seconds")),
+    ("summary", re.compile(r"Ran \d+ module\(s\) in .* and (\d+)/(\d+) "
+                           r"circuits failed")),
     ("teardown", re.compile(r"Calling module's teardown\(\) function")),
     ("dead", re.compile(r"controller is not alive|controller isn't alive")),
+    ("reader_died", re.compile(r"Thread reading from IPC queue died")),
+    ("reader_gone", re.compile(r"IPC queue is gone")),
+    ("reader_stuck",
+     re.compile(r"Thread reading from IPC queue did not terminate")),
+    ("killed", re.compile(r"Killing PID \d+, which did not terminate")),
+    ("start_failed", re.compile(r"Could not start module process")),
+    ("load_failed", re.compile(r"Failed to load module")),
+    ("run", re.compile(r"Command line arguments: ")),
+    ("not_forked", re.compile(r'Module processes are started with "([^"]*)", '
+                              r'not forked')),
+    ("tor_start", re.compile(r"Attempting to invoke Tor process")),
+    ("ignored_event", re.compile(r"Ignoring (\S+) event of circuit \S+ with "
+                                 r"purpose (\S+) and build flags ([^\s.]+)")),
+    ("not_created", re.compile(r"could not be created: ?(.*?)\s*$")),
+    ("creation_failed",
+     re.compile(r"failed because: CREATION_FAILED \((.*?)\)?\s*$")),
+    ("main_failed", re.compile(r'Circuit with exit relay "[^"]*" and first '
+                               r'hop "[^"]*" failed because: ')),
 ]
-DEBUG_ONLY = ["started", "report", "alive", "ignored"]
+NEW_COLUMNS = ("reader died | reader gone | reader did not terminate | "
+               "killed | could not start | failed to load | not forked | "
+               "ignored events | ignored events by status, purpose, build "
+               "flags | not created | not created by reply")
+UNEXPECTED = re.compile(r"EXTENDCIRCUIT returned unexpected response code: "
+                        r"(\d+)")
+
+
+def reply(text):
+    """Tor's reply to a circuit request which failed, as stem reports it:
+    the code of a reply which stem raises a ProtocolError for (e.g. 551),
+    the text, without quoted names, of one which it raises an
+    InvalidRequest for (512 and 552), and "no reply" for an exception
+    without text, e.g. stem's SocketClosed."""
+    text = text.strip()
+    if not text:
+        return "no reply"
+    code = UNEXPECTED.search(text)
+    if code:
+        return code.group(1)
+    text = re.sub(r'\s*"[^"]*"', "", text).strip(" :") or text
+    return text.replace("|", "/")[:80]
 
 
 def parse(path):
     scans = []
     scan = None
+    # The start method named in the warning that module processes are not
+    # forked.  exitmap logs it once per run, before it starts Tor, and
+    # appends each run to the log.  So a Tor start keeps the start method
+    # only if the warning came after the previous Tor start and no scan has
+    # started since; scans_since counts these scans, and is None without
+    # such a warning.  A run which warns but fails to start Tor thus passes
+    # nothing on to the next one.
+    method = scans_since = None
     with open(path, errors="replace") as f:
         for lineno, line in enumerate(f):
             m = STAMP.match(line)
@@ -93,8 +206,20 @@ def parse(path):
                     scan = {"module": hit.group(1), "messages": [],
                             "starts": [], "counts": {}, "summary": None,
                             "done": None, "end": None, "requested": None,
-                            "debug": False, "last": (when, lineno, 0)}
+                            "debug": False, "last": (when, lineno, 0),
+                            "method": method, "kinds": Counter(),
+                            "replies": Counter(), "main_replies": Counter()}
                     scans.append(scan)
+                    if scans_since is not None:
+                        scans_since += 1
+                elif name == "run":
+                    method = scans_since = None
+                elif name == "not_forked":
+                    method, scans_since = hit.group(1), 0
+                elif name == "tor_start":
+                    if scans_since != 0:
+                        method = None
+                    scans_since = None
                 elif scan is None:
                     continue
                 elif name == "requested":
@@ -106,10 +231,20 @@ def parse(path):
                 elif name == "summary":
                     scan["summary"] = (int(hit.group(1)), int(hit.group(2)))
                     scan["end"] = (when, lineno, running(scan))
+                elif name == "ignored_event":
+                    scan["kinds"][" ".join(hit.groups())] += 1
+                elif name == "not_created":
+                    scan["replies"][reply(hit.group(1))] += 1
+                elif name == "creation_failed":
+                    scan["main_replies"][reply(hit.group(1))] += 1
                 else:
                     scan["counts"][name] = scan["counts"].get(name, 0) + 1
                     if name == "started":
                         scan["starts"].append(when)
+                    if name == "not_started" and scan["starts"]:
+                        # The event thread logs it right after the line of
+                        # that circuit, and only it logs these lines.
+                        scan["starts"].pop()
                     if name == "teardown" and scan["end"] is None:
                         scan["end"] = (when, lineno, running(scan))
             if message and scan is not None:
@@ -121,7 +256,7 @@ def parse(path):
 def running(scan):
     """Module processes which were started and have not reported back."""
     c = scan["counts"]
-    return c.get("started", 0) - c.get("report", 0)
+    return c.get("started", 0) - c.get("not_started", 0) - c.get("report", 0)
 
 
 def gaps(scan):
@@ -151,6 +286,13 @@ def probe_silence(scan, gap):
     return (b[0] - min(later)).total_seconds() if later else 0.0
 
 
+def by_kind(counter):
+    """"kind: n; kind: n", most frequent first, or "-"."""
+    return "; ".join("%s: %d" % (kind, n) for kind, n in
+                     sorted(counter.items(), key=lambda kn: (-kn[1], kn[0]))
+                     ) or "-"
+
+
 def row(path, scan):
     c = scan["counts"]
     debug = scan["debug"]
@@ -158,9 +300,12 @@ def row(path, scan):
     def count(name):
         return str(c.get(name, 0)) if debug else "n/a"
 
+    def total(name):
+        return str(c.get(name, 0))
+
+    started = c.get("started", 0) - c.get("not_started", 0)
     failed = str(scan["summary"][0]) if scan["summary"] else "?"
-    lost = (str(c.get("started", 0) - c.get("report", 0)) if debug
-            else "n/a")
+    lost = str(started - c.get("report", 0)) if debug else "n/a"
     if scan["end"] is None:
         tail = "no end"
     elif scan["done"] is None:
@@ -174,12 +319,29 @@ def row(path, scan):
         with_probe = "%.1f" % with_probe if with_probe > 0 else "-"
     else:
         longest = with_probe = "n/a"
+    if debug:
+        ignored_events = str(sum(scan["kinds"].values()))
+        ignored_by_kind = by_kind(scan["kinds"])
+    else:
+        ignored_events = ignored_by_kind = "n/a"
+    # Our main logs each refused request at info level, with the first hop,
+    # instead of upstream's line at debug level.
+    replies = scan["main_replies"] or scan["replies"]
+    if debug or c.get("main_failed"):
+        not_created = str(sum(replies.values()))
+        not_created_by_reply = by_kind(replies)
+    else:
+        not_created = not_created_by_reply = "n/a"
     return " | ".join([
         path, scan["module"], str(scan["requested"] or "?"),
-        count("started"), failed, count("report"), lost, count("alive"),
-        count("ignored"), str(c.get("listener", 0)),
+        str(started) if debug else "n/a", failed, count("report"), lost,
+        count("alive"), count("ignored"), str(c.get("listener", 0)),
         "yes" if c.get("gave_up") else "no",
-        "yes" if c.get("dead") else "no", with_probe, tail, longest])
+        "yes" if c.get("dead") else "no", with_probe, tail, longest,
+        total("reader_died"), total("reader_gone"), total("reader_stuck"),
+        total("killed"), total("start_failed"), total("load_failed"),
+        scan["method"] or "no", ignored_events, ignored_by_kind,
+        not_created, not_created_by_reply])
 
 
 def context(path, scan, lines, n, width):
@@ -209,7 +371,7 @@ def main():
     print("log | module | circuits | probes started | failed | reports | "
           "lost | alive at shutdown | ignored | listener errors | gave up | "
           "controller dead | silence while a probe ran (s) | tail (s) | "
-          "longest silences after the last request (s)")
+          "longest silences after the last request (s) | " + NEW_COLUMNS)
     parsed = [(path, parse(path)) for path in args.logs]
     for path, scans in parsed:
         for scan in scans:

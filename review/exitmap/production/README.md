@@ -1,5 +1,173 @@
 # Production measurements that would help upstream
 
+> **Superseded in part (2026-12-02).** Our plan of 2026-12-01 and 2026-12-02
+> supersedes what this file decides or recommends on mr02, mr04, mr07, mr15,
+> mr16, mr18 and the 300 s limit of `wait()`. In their place comes the
+> series now on `phase1-upstream`, rebuilt on 2026-12-02 (`6fa72da`) on
+> upstream `main` `6e6e3e24`, which is `d02f923` with !61 (gk merged !61 on
+> 2026-12-01): !62 and !63 as filed; then, to be filed one at a time once
+> those two are merged, MR A, count only exitmap's own circuits (mr19);
+> MR B, start module processes reliably (the fork start method on Python
+> 3.14 too, mr15, and an error for a module process that cannot start);
+> MR C, wait for every module process, but give up after 600 s without a
+> message on the IPC queue (mr16 at 600 s with mr18's guard, and mr02); and
+> MR D, never hang at the end of a run (in place of mr04; mr07 is dropped);
+> then mr08 to mr10 (!64 to !66), mr12 and mr11. mr17 (#46), which shares no
+> file with the series, also waits until !62 and !63 are merged. mr06, mr13
+> and mr14 stay on our fork, and whether the limit also becomes an option
+> (`--idle-timeout`) is not decided. The statements below were wrong or are
+> out of date; paths are relative to `review/exitmap/`.
+>
+> - `phase1-review-report.md`, decision 1, "Why this shape": "That is the
+>   failure of #64." Wrong: #64 was the 5 s timeout which !33 put on the
+>   queue reader's `queue.get()` without catching `queue.Empty`; the reader
+>   died at the first 5 s without a message, and from then on no stream was
+>   attached and nothing was counted (fixed by juga's !35 on 2026-03-02).
+>   Correct: "Without the reset, the build delay counts, and the last exit
+>   is given up while its probe runs. #64's timeout also counted during the
+>   build delay, which is what the two have in common."
+> - The same place: "The constant is 300 because that is what exitmap gives
+>   Tor to start, and well above the 40 seconds Tor has for a circuit and
+>   the two minutes it keeps an unattached stream";
+>   `phase1-upstream-issue-drafts.md`, section 6, "Why five minutes", and
+>   the sentences for it in `production/evidence.md` (mr16, "For 'Why five
+>   minutes'"). Wrong reasons: the time exitmap gives Tor to start has
+>   nothing to do with the end of a scan (and is 90 s on our fork);
+>   `CircuitBuildTimeout` counts only once the connection to the first hop
+>   is open, and `SocksTimeout` bounds an unattached stream, not a circuit.
+>   A circuit whose first hop does not finish its handshake fails when Tor
+>   closes that connection, 299 to 301 s after its last write
+>   (`KeepalivePeriod`), and each write restarts that time; with one stalled
+>   step Tor needs about 431 s to fail such a circuit or 471 s to build it
+>   (estimated from Tor's code). Five minutes is therefore about as long as
+>   Tor's own wait, not well above it.
+> - `production/evidence.md` (mr16, "For 'Why five minutes'") and
+>   `production/README.md` (round 2, item 1): "about five minutes" should
+>   read "299 to 301 s after its last write on that connection
+>   (`KeepalivePeriod`); each write restarts that time, so a circuit can
+>   stay pending for longer than five minutes".
+> - The advice to keep 300 s (`phase1-review-report.md`, decision 1, "What
+>   is left to decide", and finding 6; the note at the end of the mr16
+>   section of `production/evidence.md`; `production/README.md`, round 4,
+>   item 7) is withdrawn. In our scans on the Tor network the longest waits
+>   at the end of a scan were for circuits: the three longest whose logs we
+>   read, 271.5, 270.8 and 260.9 s without a message, ended when Tor failed
+>   the scan's last circuit, 294, 304 and 297 s after the last circuit
+>   request. `wait()`'s clock stayed lower only because, without a build
+>   delay, the last probes reported 22.5 to 36 s after that request. At
+>   exitmap's default build delay that margin is gone: in round 5's scans at
+>   that delay the wait without a message took all but 0 to 4.6 s of the
+>   time from the last request to the end of the scan (up to 270.3 of
+>   274 s). The longest such wait measured is 277.5 s, in a scan without a
+>   build delay. At 300 s, `wait()` races Tor and can count as failed a
+>   circuit which Tor would still build (emulated: a last circuit built
+>   after 400 s was given up after 302.5 s with 300 s, and probed with
+>   600 s). Our own rule (`production/README.md`, section 1: a silence above
+>   about 200 s needs a larger limit) was met and not applied. MR C applies
+>   it with 600 s, six times the longest silence measured while a probe ran
+>   (97 s, `rtt`); the price is that a stuck scan ends ten minutes after the
+>   last message instead of five.
+> - `phase1-review-report.md`, decision 1, "What it costs": "A healthy scan
+>   is not changed." Correct: "With mr02, a healthy scan with failed
+>   circuits waits for its last probes instead of terminating them, so none
+>   is lost, and it can take longer. The limit changes a healthy scan only
+>   if its last circuit waits about five minutes for its first hop, or a
+>   probe stays silent for five minutes at the end, with no message from any
+>   probe in that time" (ten minutes with MR C).
+> - The same decision, "What is left to decide": "the maintainers lost weeks
+>   of reports to scans that never ended (#61)" as a reason for mr16. #61's
+>   hang was a deadlock inside stem after Tor died (gk's instrumented log
+>   ends in `close_circuit()` in the queue reader), which no limit on
+>   `wait()` ends: "mr16 ends scans in which a probe never reports back; the
+>   Tor-death hangs of #61 are for !62, !63 and stem!11."
+> - The same place: "The bound covers `wait()` only, not a main thread stuck
+>   inside stem while circuits are being created". Incomplete: "The bound
+>   covers `wait()` only: not a thread stuck inside stem (the main thread
+>   while circuits are created; the queue reader, which !63 leaves behind
+>   after 5 s), and not a Tor that stops answering without closing the
+>   connection. Keep the outer timeout."
+> - The same place: "use `timeout -s INT 8h bin/exitmap …`". On upstream
+>   `main` a SIGINT does not end a scan stuck in stem's deadlock after Tor
+>   died while the main thread was inside a request (emulated: still hung
+>   20 s later), and with our patches before MR D a SIGINT that also stops
+>   Tor while an event callback waits for a reply can deadlock the shutdown
+>   (emulated: 3 of 3 runs, with a reply delayed by 3 s). MR D makes no
+>   request to Tor and does not wait for the queue reader after an
+>   exception, so one SIGINT ends such a run (emulated: exit 1 within
+>   0.11 s); stem!11 removes the deadlock. Use
+>   `timeout -s INT -k 2m <hours>`, whose SIGKILL ends a run that SIGINT
+>   does not.
+> - `phase1-review-report.md`, "The order": "with mr03 in 6 or 7" should
+>   read "with mr03 in 6".
+> - Finding 3 (mr05): "the three confirmed ways" holds now that the third
+>   has been reproduced (see the item on #71 below). "The second of the
+>   three (Tor died) is only cured together with mr03" should read: "With
+>   mr03, exitmap exits 5 s after `shutdown()` gives up on the reader, which
+>   stays blocked inside stem until exit; stem!11 releases it."
+> - Finding 5 (mr15), "The bug is in upstream today", and
+>   `phase1-upstream-issue-drafts.md`, section 5, "exitmap forks a process
+>   for every probe": only with the fork start method, the default on Linux
+>   up to Python 3.13.
+> - `phase1-upstream-issue-drafts.md`, section 7 (mr02): "Every scan with
+>   failed circuits (3–6% is normal, see #4) silently loses the results of
+>   the exits probed last" is overstated. Correct: "With F failed circuits
+>   it stops waiting for up to F of the probes still running at the end. On
+>   the Tor network that cost 1 or 2 probes in 6 of 16 scans without a build
+>   delay (none of 16 with the fix), and `main` at its default build delay
+>   lost a running probe in 7 of 16 scans; no scan with the fix has run at
+>   that delay." The counts in `production/README.md` (round 1, item 3) and
+>   `production/evidence.md` (mr02), with none lost at `-d 2`, stay true;
+>   they do not mean that only scans without a build delay lose probes.
+> - `phase1-review-report.md`, "How this was checked": "There was no access
+>   to the Tor network" is out of date. Correct: this session had no access
+>   to the Tor network; the measurements of rounds 1 to 5 come from our
+>   server, and Tor's timing was checked against its source (tag
+>   tor-0.4.9.15).
+> - `mr18/README.md` ("Not changed"; the same in `mr18/mr-description.md`,
+>   "Not changed here"): "After a give-up, that needs a circuit to stay
+>   pending for longer than the five minutes of the give-up" understates it.
+>   Correct: "After a give-up on a circuit which waits for its first hop,
+>   Tor usually reports it within seconds, often after the next module has
+>   added its listener." With MR C's 600 s it takes a circuit which Tor
+>   reports more than 600 s after its request.
+> - `../stem/README.md`, "Questions the maintainers may ask", first answer:
+>   "!36 added one place, `remove_event_listener()` in `shutdown()`" and
+>   "exited before !36" are imprecise. Correct: "!36 added `wait()`, the
+>   reader's join and `controller.close()` without limits, and
+>   `remove_event_listener()` in `shutdown()`; that one call is why the case
+>   of gk's own steps, which exited between !33 and !36, hangs again"
+>   (emulated).
+> - `phase1-review-report.md`, finding 2 (mr03): "Tor dying while the main
+>   thread is inside `new_circuit()`" means stem's
+>   `Controller.new_circuit()`, which `iter_exit_relays()` calls, not
+>   `EventHandler.new_circuit()`.
+> - `phase1-upstream-issue-drafts.md`, section 6 (mr16), "Fix" ("once no
+>   module process has sent a message for five minutes"), and the report's
+>   decision 1, "What mr16 does": the clock is the time since the later of
+>   `wait()`'s start and the last item read from the IPC queue; those items
+>   include the main process's own report for a circuit without a
+>   descriptor, and circuit events do not reset it.
+> - `torsocks/issue46-comment.md`: "We could only test off the public
+>   network" is out of date; `production/evidence.md` (mr17) has the numbers
+>   from the Tor network and the sentences to use instead.
+> - `phase1-review-report.md`, "The order" (row 4 and the point on mr19):
+>   round 3's "at least 16 of 43 scans" is not wrong, but the deployment's
+>   numbers supersede it: at least 38 of 78 scans ended with circuits
+>   unresolved before mr19, none of 48 with it (rounds 4 and 5).
+> - `phase1-upstream-issue-drafts.md`, section 3, case 3, the text of #71 as
+>   filed, which stays as it is: "terminated while it was writing to the
+>   queue and still holds the queue's write lock" should read "terminated
+>   while its feeder thread held the queue's write lock, which then stays
+>   taken". The case has been reproduced since, with the real `EventHandler`
+>   and writers terminated in a loop: 12 of 12 `shutdown()` calls hung on
+>   upstream's code; with !63, 6 of 6 returned after 5 s with its warning.
+> - `phase1-review-report.md`, "What changes on your `main`", the point on
+>   mr18: "no report from a module process and no circuit event that arrives
+>   after the end of a module's scan is counted" is too broad: a circuit
+>   event of an earlier module that arrives after the next module of the run
+>   has added its listener is counted by that module (emulated). mr18's
+>   merge request text names this limit.
+
 A brief for the agent on our server. The aim is numbers gk and juga can
 relate to their own code: real Tor network, upstream code, modules from the
 tree. The fork's runs (dnshealth, the deploy wrapper) show that the new
@@ -60,11 +228,11 @@ Expected from the private network: about 1 of 10 measurements per exit on A,
 Upstream `check_finished()` stops waiting for one running probe per failed
 circuit, and `shutdown()` then terminates the ones still running.
 
-- A = `15ce90a`, B = `6585d86`: the commits of `phase1-upstream` before and
-  after mr02, so that only mr02 differs. mr02 alone on upstream `main` waits
-  forever for a probe that never reports back, so B needs mr16, and A gets
-  it as well. The in-tree module `dnsresolution` (or `checktest`) over all
-  exits.
+- A = `15ce90a`, B = `6585d86`: the commits of `phase1-upstream` (then
+  `a212bd7`) before and after mr02, so that only mr02 differs. mr02 alone on
+  upstream `main` waits forever for a probe that never reports back, so B
+  needs mr16, and A gets it as well. The in-tree module `dnsresolution` (or
+  `checktest`) over all exits.
 - Per run, from `scan_gaps.py`: failed circuits, built circuits, reports,
   probes terminated at shutdown, duration.
 
@@ -94,7 +262,9 @@ the scanned exits, and starts a probe for it. Either would be a new bug.
 Before the `tmp/` fix, exitmap refused the data directory (mode 0775 parent).
 What did exitmap print, which exit status did the wrapper see, and how was
 the failure noticed? If the exit status 1 from mr01 caught it, a short
-comment on !61 can say so.
+comment on !61 can say so. (Answered in round 1, item 5 below: exitmap
+exited with 1, but the wrapper did not look at the exit status, so there
+was nothing to add to !61, which gk merged on 2026-12-01.)
 
 ## Not for upstream
 
@@ -130,7 +300,8 @@ Tor 0.4.9.15, Python 3.13.5, stem 1.8.2.
 4. mr17: not measured. The destination dropped connections from Tor exits,
    and upstream `main` hung (2.).
 5. The outage: exitmap printed the error and exited with 1, but the wrapper
-   did not look at the exit status. Nothing to add to !61.
+   did not look at the exit status. Nothing to add to !61, which was merged
+   on 2026-12-01.
 
 ## Round 2
 
@@ -257,3 +428,72 @@ mr19 ran for 26 minutes without an error.
 repeats round 4's comparisons for larger numbers: Task 1c with `ffdda25`
 and `e842f99` alternately, ten more pairs of upstream `main` against mr19,
 and ten pairs with and without mr02, both with mr19.
+
+## Round 5 results (2026-12-01)
+
+No change to the deployment. Tor 0.4.9.15, Python 3.13.5, stem 1.8.2.
+
+1. The deployment (`e842f99`): two more cron runs of 16 sub-scans, exit 0,
+   1707 and 1777 s. In all 32, `T = S + F`, every failure had an exit relay
+   and every built circuit's exit relay a result; no line
+   `No message from a module process`.
+2. mr19 on our `main` (round 1's Task 1c, three runs each with `ffdda25`
+   and `e842f99`, alternately): without mr19, 21 of 48 sub-scans ended with
+   at least one of exitmap's circuits neither built nor failed (27 in all,
+   a lower bound), 31 counted failures without an exit relay, 3 had fewer
+   exit relays with a result than probes started, and 38
+   `MEASUREMENT_EXPIRED` failures were counted. With mr19, none of 48; it
+   ignored 31 second reports and 62 events of conflux legs, among other
+   events of Tor's own circuits. The runs with mr19 took longer in each of
+   the three pairs (1410 to 1485 s against 1084 to 1301 s): with mr19 a
+   sub-scan waits for exitmap's last circuits, and 27 of 48 sub-scans ended
+   more than 250 s after the last circuit request, against 8 of 48 without.
+   Earlier runs of the same task took 1256 s (round 1, without mr19) and
+   1121 s (round 4, with it), so run times vary about as much from day to
+   day. Those two runs chose first hops among reliable guards; the report
+   does not say whether these did.
+3. mr19 against upstream `main` (ten more pairs as in round 4's part B,
+   alternately; three runs whose Tor did not start in time were repeated
+   later): 5 of 10 scans of `main` ended while one or two of exitmap's
+   circuits were neither built nor failed; 2 of them also logged stem's
+   `Event listener raised an uncaught exception`, and 2 a
+   `MEASUREMENT_EXPIRED` failure. None of 10 with mr19. With round 4: 7 of
+   13 against 0 of 13 (Fisher's exact test, p = 0.005 two-sided). No
+   measurable difference in duration (8 s less with mr19, p = 0.89); with
+   mr19 the scans waited longer after the last circuit request for their
+   last circuits (median 34 against 1 s, rounds 4 and 5).
+4. mr02 (ten pairs, both with mr19, `dnshealth`, `-d 0`): without it,
+   `shutdown()` terminated 1, 1 and 2 module processes which had not
+   reported back, in 3 of 10 scans; with it, none in 10. With round 2's B2a
+   and B2b (the same settings, B2a with `dnsresolution`): 6 of 16 against
+   0 of 16 (p = 0.018). In point 3, where neither side has mr02, `main` and
+   `main` with mr19 each lost a running module process in 6 of 10 scans, at
+   upstream's default build delay; no scan with mr02 has run at that delay.
+5. The time limit of `wait()` never gave up (148 scans with it; 293 in
+   rounds 1 to 5). The longest wait without a message from a module process
+   was 277.5 s, at least 22.5 s below the limit; 12 of 136 scans at debug
+   level waited longer than 200 s (8 of the 116 with the limit); while a
+   module process ran, at most 46 s. Five scans ended 303 to 361 s after
+   their last circuit request without coming close to the limit, as
+   messages kept coming. With upstream's default build delay of 3 s, the
+   wait without a message covered all but 0 to 4.6 s of the time from the
+   last circuit request to the end of the scan (up to 270.3 of 274 s; these
+   trees have no limit). Without a build delay, the six longest waits
+   (254 to 278 s) covered all but 14 to 42 s of it.
+6. Tor did not finish bootstrapping within 300 s in 4 of the 44 runs of
+   points 3 and 4. exitmap removes Tor's data directory at the end of every
+   run, so every start, not only these four, began without cached directory
+   data. The three on upstream `main` and `main` with mr19 exited with 0,
+   the one on our series with 1 (mr01, !61). Rounds 2 and 4 had three more,
+   all with mr01 and exit 1.
+7. Tor never died during a scan (136 scans at debug level).
+8. Not in the report, to be asked next time: whether the second controller
+   ran in point 3, which environment point 2 used (in particular the
+   choice of first hops), and whether a failed Tor start was retried in
+   points 1 and 2.
+
+`round6.md` (2026-12-02) is the brief for round 6: the deployment's wrapper
+changed first (one `timeout -s INT -k 2m` limit around each exitmap run in
+place of the watchdog, and the exit status read), then the plan's code P
+(`ba99e59`) against upstream `main` (`6e6e3e24`), deliberate faults, and
+Python 3.14 and 3.15; `scan_gaps.py` is extended for it.

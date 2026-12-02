@@ -1,7 +1,9 @@
 # torsocks: the n-th connection of a probe is announced n times
 
-A fix for upstream issue #46, separate from the 17 patches of
-`phase1-upstream`. It shares no file with them and can be sent at any time.
+A fix for upstream issue #46, separate from the patches of
+`phase1-upstream`. It shares no file with them, but under our plan of
+2026-12-01 and 2026-12-02 it is filed only after !62 and !63 are merged
+(see the note at the top of `../phase1-review-report.md`).
 
 - Branch: `mr17/send-queue-once`, one commit on upstream `main` (`d02f923`),
   author and committer `1aeo <tor@1aeo.com>`, no trailers. 3 lines in

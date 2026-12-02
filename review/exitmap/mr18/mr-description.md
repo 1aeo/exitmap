@@ -1,3 +1,5 @@
+> **Superseded on 2026-12-02, not to be filed:** this change is now part of MR C; see the note at the top of `../phase1-review-report.md`.
+
 **Title:** Count nothing once the scan of a module is over
 
 When `wait()` gives up, it counts the circuits which are neither built nor failed yet as failed, and the module processes which have not reported back as finished, because all modules of a run share the statistics. But a module process can still report back, and Tor can still report one of these circuits, until `shutdown()` has removed the event listener and terminated the processes. These are then counted a second time, and the next module of the run ends too early, before all its circuits are built or before all its module processes reported back. If a circuit is built that late, exitmap also starts a module process for it, which `shutdown()` terminates before it can report back, and the next module waits for that process until `wait()` gives up again.
