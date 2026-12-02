@@ -3,20 +3,22 @@
 > **Superseded in part (2026-12-02).** Our plan of 2026-12-01 and 2026-12-02
 > supersedes what this file decides or recommends on mr02, mr04, mr07, mr15,
 > mr16, mr18 and the 300 s limit of `wait()`. In their place comes the
-> series now on `phase1-upstream`, rebuilt on 2026-12-02 (`6fa72da`) on
+> series now on `phase1-upstream`, rebuilt on 2026-12-02 (`3536731`) on
 > upstream `main` `6e6e3e24`, which is `d02f923` with !61 (gk merged !61 on
 > 2026-12-01): !62 and !63 as filed; then, to be filed one at a time once
 > those two are merged, MR A, count only exitmap's own circuits (mr19);
 > MR B, start module processes reliably (the fork start method on Python
 > 3.14 too, mr15, and an error for a module process that cannot start);
 > MR C, wait for every module process, but give up after 600 s without a
-> message on the IPC queue (mr16 at 600 s with mr18's guard, and mr02); and
+> message on the IPC queue (mr16 at 600 s with mr18's guard, and mr02);
 > MR D, never hang at the end of a run (in place of mr04; mr07 is dropped);
-> then mr08 to mr10 (!64 to !66), mr12 and mr11. mr17 (#46), which shares no
-> file with the series, also waits until !62 and !63 are merged. mr06, mr13
-> and mr14 stay on our fork, and whether the limit also becomes an option
-> (`--idle-timeout`) is not decided. The statements below were wrong or are
-> out of date; paths are relative to `review/exitmap/`.
+> and MR E, an option for MR C's limit (`--idle-timeout N`, or
+> `idle_timeout = N` in the configuration file: N seconds, a whole number
+> above 0, 600 by default, so nothing changes unless it is set; decided on
+> 2026-12-02); then mr08 to mr10 (!64 to !66), mr12 and mr11. mr17 (#46),
+> which shares no file with the series, also waits until !62 and !63 are
+> merged. mr06, mr13 and mr14 stay on our fork. The statements below were
+> wrong or are out of date; paths are relative to `review/exitmap/`.
 >
 > - `phase1-review-report.md`, decision 1, "Why this shape": "That is the
 >   failure of #64." Wrong: #64 was the 5 s timeout which !33 put on the
@@ -26,6 +28,11 @@
 >   Correct: "Without the reset, the build delay counts, and the last exit
 >   is given up while its probe runs. #64's timeout also counted during the
 >   build delay, which is what the two have in common."
+> - The same place: "An option for the limit invites a value below Tor's
+>   own timeouts, which loses circuits" is not wrong, but no longer a
+>   reason against an option: MR E keeps 600 s as the default, so only an
+>   operator who sets a shorter limit takes that risk, which MR E's commit
+>   message names.
 > - The same place: "The constant is 300 because that is what exitmap gives
 >   Tor to start, and well above the 40 seconds Tor has for a circuit and
 >   the two minutes it keeps an unattached stream";
@@ -213,9 +220,10 @@ which holds everything: `main`, the single branches and this folder. On
 2026-11-29 it also moved `main` to `e842f99`, a fast-forward, with your
 approval. You created `phase1-upstream` and deleted the old `mrNN` branches;
 `phase1-upstream` was moved to the rebuilt `07ae9a9` on 2026-11-30, as you
-asked, and to `6fa72da`, rebuilt on upstream `main` `6e6e3e24`, on
-2026-12-02, with your approval (see "The snapshot branch, your `main` and
-`phase1-upstream`").
+asked, and twice on 2026-12-02, each time with your approval: to
+`6fa72da`, rebuilt on upstream `main` `6e6e3e24`, and then to `3536731`,
+the same series with MR E added after MR D (see "The snapshot branch,
+your `main` and `phase1-upstream`").
 
 In the table under "What the review changed", "before" is the branch as it
 was on GitHub until you deleted it on 2026-11-28, and "after" the revised
@@ -1073,7 +1081,7 @@ has mr19 as its fourth commit instead, and
 with mr17, mr18 (`cf8a081`) and the three fork commits on top it gives
 exactly the code of `main`: no file differs. So `main` needs no force push.
 If you want its history to follow the new order as well, that is a rebuild
-and a force push; say so. Since 2026-12-02 `phase1-upstream` (`6fa72da`)
+and a force push; say so. Since 2026-12-02 `phase1-upstream` (`3536731`)
 holds the series of the note at the top instead, whose code `main` does not
 have.
 
@@ -1093,7 +1101,11 @@ does not read it.
 is still in the history of `main`. On 2026-12-02 it was rebuilt on upstream
 `main` `6e6e3e24` and moved from `07ae9a9` to `6fa72da`, with your approval
 (see the note at the top); `07ae9a9` is still reachable as the parent of
-`cf8a081`.
+`cf8a081`. On 2026-12-02 it was then moved from `6fa72da` to `3536731`,
+with your approval, for MR E (decided on 2026-12-02): the eleven commits
+of `6fa72da` up to MR D (`ba99e59`), then MR E (`bf9077f`), then mr08 to
+mr10, mr12 and mr11 with the same changes and messages as on `6fa72da`;
+`6fa72da` itself is not in the history of `3536731`.
 
 **The git commands, in order.** In your clone of `1aeo/exitmap` from GitHub.
 
@@ -1377,6 +1389,7 @@ scripts are in this session's scratch space.
   fork's lock) and the torsocks fix, against a private network of three Tor
   relays on this machine. Statements about how the public network times its
   events are from those runs and from Tor's documentation.
-- The rebuilt `phase1-upstream` (2026-12-02, `6fa72da`): every commit passed
+- The rebuilt `phase1-upstream` (2026-12-02, `3536731`): every commit passed
   the tests on Python 3.10 to 3.13, 3.14.6 and 3.15.0b4 (a beta), and flake8
-  is clean (31 tests at the first commit, 68 at the tip).
+  is clean (31 tests at the first commit, 71 at the tip; 68 at the tip of
+  `6fa72da`, the same series without MR E).

@@ -45,9 +45,10 @@ limit of `wait()`). If a clone has the branch as a remote branch only, put
 `origin/` in front of its name. Both start from the same commit of upstream
 `main`, which `mr16/bound-module-wait~1` names. `run.py` uses only `bin/` and
 `src/` of a tree, so a later state of a branch that changes only other files,
-such as the tests, gives the same results. `--idle-timeout` and the count of
-warnings below do not work on the rebuilt `phase1-upstream` (`6fa72da`),
-whose limit is 600 s and whose warning reads differently.
+such as the tests, gives the same results. `run.py`'s `--idle-timeout` and
+the count of warnings below do not work on the rebuilt `phase1-upstream`
+(`3536731`), whose limit is 600 s by default and whose warning reads
+differently.
 
     mkdir /tmp/em-up /tmp/em-17
     git -C ~/exitmap archive mr16/bound-module-wait~1 | tar -x -C /tmp/em-up  # upstream main

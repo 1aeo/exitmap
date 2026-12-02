@@ -12,13 +12,17 @@ the Tor network (B), deliberate faults (C), and Python 3.14 and 3.15 (D).
 The deployment keeps `e842f99`; P's code comes to the deployment only after
 round 6 has passed, in a later brief, with a cron run as its check.
 
-P is upstream `main` (`6e6e3e24`) with eleven commits of ours: !62, !63,
+P is upstream `main` (`6e6e3e24`) with twelve commits of ours: !62, !63,
 mr19, mr15, mr02, mr16 with mr18's guard and a limit of 600 s instead of
-300 s, a changed mr04, and four new commits. With P, exitmap waits for every
+300 s, a changed mr04, and five new commits. With P, exitmap waits for every
 circuit it requested and every module process it started, gives up after
 600 s without a message from them (one warning, exit 0), and exits with 1
 when Tor cannot start or dies, after SIGINT, or when a part of exitmap
-fails.
+fails. The last of the five new commits was added to P on 2026-12-02,
+after the first version of this brief. It adds the option
+`--idle-timeout N`, which sets that limit to N seconds (a whole number
+above 0, 600 by default) and changes nothing unless it is set. Only one run
+of part C sets it; section 1 is unchanged.
 
 Rules as before:
 
@@ -42,24 +46,25 @@ Needed for parts B to D, not for section 1.
 
 From your measurement folder, in the repository of your `wt-*` worktrees:
 `git -C wt-d02f923 fetch origin phase1-upstream`. Check that
-`git -C wt-d02f923 rev-parse FETCH_HEAD` prints `6fa72da5c3a775bd73c328131df4214a8ea21af0`; if it does
-not, stop and report. The branch was rebuilt on upstream's current `main`,
-and both commits below are in its history.
+`git -C wt-d02f923 rev-parse FETCH_HEAD` prints
+`3536731e81f90776435c9521067910a532dac88c`; if it does not, stop and
+report. The branch was rebuilt on upstream's current `main`, and both
+commits below are in its history.
 
 - `6e6e3e24`: upstream `main`, which is `d02f923` plus !61 (merged on
   2026-12-01; it changes only the exit status and the tracebacks after
   errors): `git -C wt-d02f923 worktree add ../wt-6e6e3e24 6e6e3e24`. Check
   that `git -C wt-6e6e3e24 rev-parse HEAD^{tree}` prints
   `c2e02865815ff4266137be00c9186b99af732cf6`.
-- `ba99e59`: P,
-  `git -C wt-d02f923 worktree add ../wt-ba99e59 ba99e59`. Check that
-  `git -C wt-ba99e59 log -1 --format=%s` prints
-  `Do not wait for Tor or the queue reader after an exception` and that
-  `git -C wt-d02f923 rev-parse ba99e59^{tree}` prints
-  `3ecac832bb18e0f8af61d7d725fd046120663b2f`.
+- `bf9077f`: P,
+  `git -C wt-d02f923 worktree add ../wt-bf9077f bf9077f`. Check that
+  `git -C wt-bf9077f log -1 --format=%s` prints
+  `Let the user set the time after which wait() gives up` and that
+  `git -C wt-d02f923 rev-parse bf9077f^{tree}` prints
+  `aa3de9aa39457643be985ad470b0872ddf25d479`.
 
 Run P's unit tests once: `<python> -m pytest -q -o addopts= test` in
-`wt-ba99e59` (60 tests; `-o addopts=` drops the coverage options, which
+`wt-bf9077f` (63 tests; `-o addopts=` drops the coverage options, which
 need pytest-cov). If pytest is not in the deployment's venv, do not install
 it there: use a venv of your own in your measurement folder with the same
 Python version and `stem==1.8.2 pysocks dnspython pytest` (as in D), or skip
@@ -300,7 +305,7 @@ and also:
 
 Report tails and silences (`scan_gaps.py`'s columns), but do not judge a run
 by them: P waits for its last circuits and module processes, and a long
-silence is no failure under its 600 s limit.
+silence is no failure under its default limit of 600 s.
 
 Before any signal to an exitmap which should have ended but has not,
 `timeout`'s included, take a thread dump, e.g. `py-spy dump --pid <pid>`,
@@ -313,11 +318,12 @@ own runs' processes. If you cannot take a dump, say why.
 ## B. P on the Tor network, healthy
 
 For all of B: `-v debug -o <log>`, a `-t` of its own for each run, random
-first hops (exitmap's default), `<python>` with the released stem.
+first hops (exitmap's default), `<python>` with the released stem, and no
+`--idle-timeout` (P's default limit of 600 s).
 
 ### B.a P against upstream `main`, at upstream's default build delay
 
-A = `6e6e3e24` (`wt-6e6e3e24`), B = P (`wt-ba99e59`): module
+A = `6e6e3e24` (`wt-6e6e3e24`), B = P (`wt-bf9077f`): module
 `dnsresolution`, exits `task4-exits100.txt`, no `-d`, each run under
 `timeout -k 15 1200` (upstream's `main` can hang). Order A, B, A, B, A, B;
 logs in `round6/ba-r1-A` to `round6/ba-r6-B`. Upstream's `main` stops
@@ -376,12 +382,13 @@ ten runs in all (fault 4 has five), first with the released stem
 (`<python>`, as in B; logs in `round6/c1-r1` to `round6/c1-r10`, in the
 order of the faults), then all ten once more with stem `maint` and stem!11
 (`PYTHONPATH=$PWD/round6/stem-fix`, section 0; logs in `round6/c2-r1` to
-`round6/c2-r10`).
+`round6/c2-r10`). Every run uses P's default limit (no `--idle-timeout`)
+except `c2-r9`, fault 5 with stem!11, which uses `--idle-timeout 60`.
 
 Set-up:
 
 - A worktree of P for these runs,
-  `git -C wt-d02f923 worktree add ../wt-ba99e59-c ba99e59`, with a
+  `git -C wt-d02f923 worktree add ../wt-bf9077f-c bf9077f`, with a
   local, uncommitted module `src/modules/dnsteardown.py`: `dnsresolution`
   with a `teardown()` which logs, so that the log shows whether
   `teardown()` ran (the in-tree DNS modules have none). exitmap then logs
@@ -411,8 +418,9 @@ Set-up:
 
   ```
   set -m
-  <python> wt-ba99e59-c/bin/exitmap -v debug -o <log> -t <dir> \
-      -E task4-exits100.txt [-d 0] dnsteardown > <run dir>/stdout.txt 2>&1 &
+  <python> wt-bf9077f-c/bin/exitmap -v debug -o <log> -t <dir> \
+      -E task4-exits100.txt [-d 0] [--idle-timeout 60] dnsteardown \
+      > <run dir>/stdout.txt 2>&1 &
   pgid=$!
   ```
 
@@ -459,14 +467,21 @@ The faults:
    signal after the scan has ended but before
    `Calling module's teardown() function.` gives exit 1 without
    `teardown()` and statistics; say where each signal landed.
-5. One module process stopped: `-d 0`; about 10 s after
+5. One module process stopped: `-d 0`, and in `c2-r9` also
+   `--idle-timeout 60`, to shorten the wait; about 10 s after
    `Done triggering circuit creations`, `kill -STOP` one running module
-   process (give its PID). Expected: about 600 s after the last message on
-   the IPC queue, one warning `No message on the IPC queue for 600 seconds`
-   (in full in the report), then
-   `Killing PID <that PID>, which did not terminate.`, `teardown()`, the
-   statistics line, exit 0. If the run has not ended 20 minutes after the
-   SIGSTOP, treat it as a hang (above).
+   process (give its PID). Expected: about the limit after the last message
+   on the IPC queue (600 s; 60 s in `c2-r9`), one warning
+   `No message on the IPC queue for 600 seconds` (in `c2-r9`
+   `No message on the IPC queue for 60 seconds`; in full in the report),
+   then `Killing PID <that PID>, which did not terminate.`, `teardown()`,
+   the statistics line, exit 0. At 600 s the warning normally ends with
+   `0 circuit(s) and 1 module process(es).`; at 60 s its numbers can be
+   higher, as so short a limit also gives up on circuits which Tor has not
+   resolved and on other module processes which have not reported back by
+   then; that is its price, not a failure. `c1-r9` keeps the default, so
+   that a give-up after 600 s is seen on the Tor network. If the run has not
+   ended 20 minutes after the SIGSTOP, treat it as a hang (above).
 6. Two modules, the whole run stopped: `-d 0`, the modules
    `dnsteardown dnsresolution` in one run; 5 s after the first
    `Done triggering circuit creations`, `kill -STOP -- -<pgid>`, and 11
@@ -486,7 +501,12 @@ The faults:
    pass criterion, with `lost` 0 in the second module's `scan_gaps.py`
    row. If one of these does not hold, give the lines concerned and the
    requests Tor refused (`not created`). If the run has not ended
-   20 minutes after the SIGCONT, treat it as a hang.
+   20 minutes after the SIGCONT, treat it as a hang. This fault keeps the
+   default limit in both groups, which the 11 minutes of the stop outlast.
+   A short limit would blur these checks: the second module could then give
+   up on its own slow circuits as well, and a stop shortened to match could
+   let Tor report some of the first module's circuits only during the
+   second module, which counts them.
 
 Per run, one row of a table: the stem, the fault and its moment (seconds
 after `Beginning to trigger`, and where the scan was: requests, final wait,
@@ -496,9 +516,13 @@ line are in the log, `Removing tmp files...` on stdout, whether the `-t`
 directory is gone and whether a process of the group was left 30 s after
 exitmap's end, the give-up and `Killing PID` lines, every ERROR or CRITICAL
 line from `exitmap.py` or `eventhandler.py`, and the `scan_gaps.py` line.
-For fault 6 also the two statistics lines, the last `failedCircs=` line of
-the first module, and the first and the last of the second. Any thread
-dumps in full, after the table.
+For fault 5 also the limit (`idle_timeout=` in the log line
+`Command line arguments: ...`) and the seconds from the last message on
+the IPC queue (the last `Read from queue:` or `Closing finished circuit`
+line before the warning) to the warning. For fault 6 also the two
+statistics lines, the last `failedCircs=` line of the first module, and the
+first and the last of the second. Any thread dumps in full, after the
+table.
 
 ## D. Python 3.14 and 3.15
 
@@ -523,10 +547,10 @@ dumps in full, after the table.
    into a venv under `round6/py`. Take the newest 3.15 release; if only
    pre-releases are available, the newest of them; say which.
 2. With each venv's python: P's unit tests
-   (`python -m pytest -q -o addopts= test` in `wt-ba99e59`, 60 tests),
+   (`python -m pytest -q -o addopts= test` in `wt-bf9077f`, 63 tests),
    then one scan as in B.a with P (`dnsresolution`, `task4-exits100.txt`,
-   no `-d`, under `timeout -k 15 1200`); logs in `round6/d-py314` and
-   `round6/d-py315`. Expected: exit 0, no line
+   no `-d`, no `--idle-timeout`, under `timeout -k 15 1200`); logs in
+   `round6/d-py314` and `round6/d-py315`. Expected: exit 0, no line
    `Module processes are started with ...` (`not forked` is `no`; P
    requests the fork start method, which 3.14 and 3.15 no longer use by
    default on Linux), and B.a's pass criteria.

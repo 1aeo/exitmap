@@ -8,14 +8,15 @@ It is not part of your `main`.
 ## exitmap
 
 The patches for upstream are the branch `phase1-upstream`, rebuilt on
-2026-12-02 (`6fa72da`) on upstream `main` `6e6e3e24`, in 16 commits. It
+2026-12-02 (`3536731`) on upstream `main` `6e6e3e24`, in 17 commits. It
 holds !62 and !63 as filed, then MR A (mr19, count only exitmap's own
 circuits; one commit), MR B (start module processes reliably, with mr15;
 three commits), MR C (wait for every module process, but give up after
 600 s without a message: mr16 at 600 s with mr18's guard, and mr02; two
-commits) and MR D (never hang at the end of a run, in place of mr04; three
-commits), in the order in which they are to be filed, then mr08 to mr10
-(!64 to !66), mr12 and mr11. Until then it held the 17 patches which
+commits), MR D (never hang at the end of a run, in place of mr04; three
+commits) and MR E (an option for MR C's limit, `--idle-timeout`, 600 s by
+default; one commit), in the order in which they are to be filed, then mr08
+to mr10 (!64 to !66), mr12 and mr11. Until then it held the 17 patches which
 `exitmap/phase1-review-report.md` describes (`07ae9a9`, on `d02f923`).
 Submitted on 2026-11-28: mr01 as #69 with the merge request !61, mr03 as #70
 with !62, mr05 as #71 with !63, mr08 as #72 with !64, mr09 as #73 with !65
@@ -78,7 +79,7 @@ Its tree is your `main` plus this folder. Its first parent is `main`
 mr17, mr18, the three fork-only commits and the port of mr19, in one line.
 `phase1-upstream` before its rebuild of 2026-12-02 (`07ae9a9`, mr19 fourth)
 gives the same code with mr17, mr18 and the fork commits on top; the
-rebuilt branch (`6fa72da`) holds the new series instead (see the note at the
+rebuilt branch (`3536731`) holds the new series instead (see the note at the
 top of `exitmap/phase1-review-report.md`), whose code `main` does not have.
 The other parents are the single-commit branches mr01 to mr17 (mr01 also as
 submitted, `cb56066`; mr03 with its corrected message, `f64ddd3`), mr18 (one

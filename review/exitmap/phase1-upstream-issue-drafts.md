@@ -3,20 +3,22 @@
 > **Superseded in part (2026-12-02).** Our plan of 2026-12-01 and 2026-12-02
 > supersedes what this file decides or recommends on mr02, mr04, mr07, mr15,
 > mr16, mr18 and the 300 s limit of `wait()`. In their place comes the
-> series now on `phase1-upstream`, rebuilt on 2026-12-02 (`6fa72da`) on
+> series now on `phase1-upstream`, rebuilt on 2026-12-02 (`3536731`) on
 > upstream `main` `6e6e3e24`, which is `d02f923` with !61 (gk merged !61 on
 > 2026-12-01): !62 and !63 as filed; then, to be filed one at a time once
 > those two are merged, MR A, count only exitmap's own circuits (mr19);
 > MR B, start module processes reliably (the fork start method on Python
 > 3.14 too, mr15, and an error for a module process that cannot start);
 > MR C, wait for every module process, but give up after 600 s without a
-> message on the IPC queue (mr16 at 600 s with mr18's guard, and mr02); and
+> message on the IPC queue (mr16 at 600 s with mr18's guard, and mr02);
 > MR D, never hang at the end of a run (in place of mr04; mr07 is dropped);
-> then mr08 to mr10 (!64 to !66), mr12 and mr11. mr17 (#46), which shares no
-> file with the series, also waits until !62 and !63 are merged. mr06, mr13
-> and mr14 stay on our fork, and whether the limit also becomes an option
-> (`--idle-timeout`) is not decided. The statements below were wrong or are
-> out of date; paths are relative to `review/exitmap/`.
+> and MR E, an option for MR C's limit (`--idle-timeout N`, or
+> `idle_timeout = N` in the configuration file: N seconds, a whole number
+> above 0, 600 by default, so nothing changes unless it is set; decided on
+> 2026-12-02); then mr08 to mr10 (!64 to !66), mr12 and mr11. mr17 (#46),
+> which shares no file with the series, also waits until !62 and !63 are
+> merged. mr06, mr13 and mr14 stay on our fork. The statements below were
+> wrong or are out of date; paths are relative to `review/exitmap/`.
 >
 > - `phase1-review-report.md`, decision 1, "Why this shape": "That is the
 >   failure of #64." Wrong: #64 was the 5 s timeout which !33 put on the
@@ -26,6 +28,11 @@
 >   Correct: "Without the reset, the build delay counts, and the last exit
 >   is given up while its probe runs. #64's timeout also counted during the
 >   build delay, which is what the two have in common."
+> - The same place: "An option for the limit invites a value below Tor's
+>   own timeouts, which loses circuits" is not wrong, but no longer a
+>   reason against an option: MR E keeps 600 s as the default, so only an
+>   operator who sets a shorter limit takes that risk, which MR E's commit
+>   message names.
 > - The same place: "The constant is 300 because that is what exitmap gives
 >   Tor to start, and well above the 40 seconds Tor has for a circuit and
 >   the two minutes it keeps an unattached stream";
