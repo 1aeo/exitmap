@@ -47,7 +47,8 @@ and mr10 as #74 with !66. gk merged !61 on 2026-12-01.
   a second report about one of ours, are counted, so a scan of upstream
   `main` can hang or end early. The issue and merge request texts, the
   patch, a reproducer without Tor, and the test and mutation results. It
-  has its own README.
+  has its own README. Filed on 2026-12-03 as MR A: exitmap#75 and !67, with
+  reworded texts and comments; the code is the same.
 - `exitmap/repro/`: the two reproducers for mr15 and the one for mr16.
 - `exitmap/emulator/`: a small stand-in for Tor that can die at a chosen
   moment, with the scenarios behind the table in decision 4 of the report
@@ -68,7 +69,8 @@ tpo/network-health/stem!11 (merge request).
 - `stem/reproduce_*.py`: two reproducers of the bug and one of the fix's
   known cost.
 - `stem/reserve/`: one reproducer for each of the four related deadlocks the
-  fix does not cover, and a spare unit test.
+  fix does not cover, and a spare unit test. The four are filed as stem#13 to
+  stem#16 (2026-12-03), whose scripts are the final versions.
 - `stem/scenarios/`: the scripted scenarios and the random-kill test behind
   the numbers in the merge request. It has its own README.
 

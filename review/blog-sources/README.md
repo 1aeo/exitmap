@@ -11,6 +11,21 @@ are UTC.
 Published on 2026-12-03 as `review/blog-sources/` on the GitHub branch
 `claude/gallant-newton-bdte6o` of 1aeo/exitmap, with the user's go.
 
+## Update, 2026-12-03 (afternoon, UTC)
+
+- MR A is filed: exitmap!67, "Count only our own circuits, and each only
+  once", which closes exitmap#75. MR B to MR E and mr17 are still
+  prepared, not filed.
+- The four further stem deadlocks are filed, each with its reproducer:
+  stem#13 (the application closes the controller while an event listener
+  uses it), stem#14 (tor disconnects during a send), stem#15 (a
+  `State.CLOSED` listener and a pending request) and stem#16 (`reconnect()`
+  after a disconnect). stem#11 links to all four.
+- So the hold on the four in "Rules for the blog" is over for what the
+  four filed issues say: cite them. For anything else about them, such as
+  drafts or runs, ask the user first, as before.
+- Everything else below is as of 2026-12-02.
+
 ## Status on 2026-12-02 (evening, UTC)
 
 - **Merged upstream:** !61 (2026-12-01 16:41:45), !62 to !66 (2026-12-02

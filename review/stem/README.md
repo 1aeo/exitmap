@@ -27,7 +27,7 @@ you"; the submission is under "How it was submitted".
 | `reproduce_quit.py` | The reproducer from the issue |
 | `reproduce_kill.py` | Second reproducer: starts its own Tor and kills it while a listener waits for a reply |
 | `reproduce_reconnect.py` | Shows the one known case in which the fix deadlocks and current stem does not (see "The cost") |
-| `reserve/known_1_close.py` to `known_4_reconnect.py` | One reproducer for each of the four deadlocks the fix does not cover, in the order of the issue. Not sent with the issue; they back its offer to file these separately |
+| `reserve/known_1_close.py` to `known_4_reconnect.py` | One reproducer for each of the four deadlocks the fix does not cover, in the order of the issue. Not sent with the issue; they back its offer to file these separately. Superseded on 2026-12-03 by the scripts in stem#13 to stem#16 |
 | `reserve/unit_test.patch` | A second test that needs no Tor. Not part of the commit; offer it if the maintainers ask |
 | `scenarios/` | The scripted scenarios and the random-kill test behind the numbers in the merge request. It has its own README |
 
@@ -215,6 +215,11 @@ current stem all of these block anyway. exitmap does not reconnect.
    hangs or prints `still blocked` on stem 1.8.3, on current `maint` and with
    the fix. I would wait for
    the maintainers' answer before filing anything.
+   Update, 2026-12-03: gk answered "Please do, thanks!" on stem#11, and the
+   four are filed as stem#13 (the application calls `close()`), stem#14 (tor
+   disconnects during a send), stem#15 (a `State.CLOSED` listener and a
+   pending request) and stem#16 (`reconnect()` after a disconnect). The
+   scripts in those issues are the final ones and supersede `reserve/`.
 6. **The texts speak as you.** `issue.md` and `merge_request.md` are in the
    first person. Read both, and the commit message at the top of the patch
    file, before they are posted. Besides the offers (decisions 2 and 5, and
