@@ -1,0 +1,7 @@
+group before signal: 7 processes
+signal INT to group at 2.0s: exit 1 after 2.0s
+probes=0 teardown=1 stats_line=1 gave_up=0 tor_dir_removed=True
+left in the group after exit (+1.5 s): 1
+   pid 23158 state Z 
+last traceback: None
+KeyboardInterrupt tracebacks in output: 0

@@ -1,0 +1,70 @@
+real tor, variant 5b: tor dies while a listener is busy, the listener then sends a request (nothing else is going on) [stem 1.8.2 in <work>/stem-1.8.2/stem, python 3.13.18]
+  listener: busy, get_info():  BLOCKED
+  later: msg():                BLOCKED
+  later: remove_event_listener(): BLOCKED
+  later: close():              BLOCKED
+  where the threads are (innermost frame first):
+    Event notifier     => stem/socket.py:240 _send < stem/socket.py:460 send < withtor.py:78 noting_send < stem/control.py:662 msg < stem/control.py:1208 get_info < stem/control.py:489 wrapped < variants.py:223 in_listener
+    Tor listener       => threading.py:1095 join < stem/control.py:862 _close < stem/socket.py:229 close < stem/socket.py:292 _recv < stem/socket.py:474 recv < stem/control.py:948 _reader_loop
+    later: close()     => stem/socket.py:192 close < stem/control.py:742 close < stem/control.py:1103 close
+    later: msg()       => stem/control.py:614 msg < variants.py:32 <lambda>
+    later: remove_event_listener() => stem/control.py:3253 remove_event_listener < variants.py:35 <lambda>
+RESULT BLOCKED listener: busy, get_info(), later: msg(), later: remove_event_listener(), later: close() (6.07s)
+Thread 0x00007fa6877fe6c0 (most recent call first):
+  File "<work>/stem-1.8.2/stem/socket.py", line 192 in close
+  File "<work>/stem-1.8.2/stem/control.py", line 742 in close
+  File "<work>/stem-1.8.2/stem/control.py", line 1103 in close
+  File "<work>/wt-review/review/stem/scenarios/common.py", line 41 in run
+  File "/usr/local/lib/python3.13/threading.py", line 995 in run
+  File "/usr/local/lib/python3.13/threading.py", line 1044 in _bootstrap_inner
+  File "/usr/local/lib/python3.13/threading.py", line 1015 in _bootstrap
+
+Thread 0x00007fa687fff6c0 (most recent call first):
+  File "<work>/stem-1.8.2/stem/control.py", line 3253 in remove_event_listener
+  File "<work>/wt-review/review/stem/scenarios/variants.py", line 35 in <lambda>
+  File "<work>/wt-review/review/stem/scenarios/common.py", line 41 in run
+  File "/usr/local/lib/python3.13/threading.py", line 995 in run
+  File "/usr/local/lib/python3.13/threading.py", line 1044 in _bootstrap_inner
+  File "/usr/local/lib/python3.13/threading.py", line 1015 in _bootstrap
+
+Thread 0x00007fa694f5a6c0 (most recent call first):
+  File "<work>/stem-1.8.2/stem/control.py", line 614 in msg
+  File "<work>/wt-review/review/stem/scenarios/variants.py", line 32 in <lambda>
+  File "<work>/wt-review/review/stem/scenarios/common.py", line 41 in run
+  File "/usr/local/lib/python3.13/threading.py", line 995 in run
+  File "/usr/local/lib/python3.13/threading.py", line 1044 in _bootstrap_inner
+  File "/usr/local/lib/python3.13/threading.py", line 1015 in _bootstrap
+
+Thread 0x00007fa69575b6c0 (most recent call first):
+  File "<work>/stem-1.8.2/stem/socket.py", line 240 in _send
+  File "<work>/stem-1.8.2/stem/socket.py", line 460 in send
+  File "<work>/wt-review/review/stem/scenarios/withtor.py", line 78 in noting_send
+  File "<work>/stem-1.8.2/stem/control.py", line 662 in msg
+  File "<work>/stem-1.8.2/stem/control.py", line 1208 in get_info
+  File "<work>/stem-1.8.2/stem/control.py", line 489 in wrapped
+  File "<work>/wt-review/review/stem/scenarios/variants.py", line 223 in in_listener
+  File "<work>/wt-review/review/stem/scenarios/common.py", line 96 in <lambda>
+  File "<work>/wt-review/review/stem/scenarios/common.py", line 41 in run
+  File "<work>/wt-review/review/stem/scenarios/common.py", line 96 in listener
+  File "<work>/stem-1.8.2/stem/control.py", line 4045 in _handle_event
+  File "<work>/stem-1.8.2/stem/control.py", line 979 in _event_loop
+  File "/usr/local/lib/python3.13/threading.py", line 995 in run
+  File "/usr/local/lib/python3.13/threading.py", line 1044 in _bootstrap_inner
+  File "/usr/local/lib/python3.13/threading.py", line 1015 in _bootstrap
+
+Thread 0x00007fa695f5c6c0 (most recent call first):
+  File "/usr/local/lib/python3.13/threading.py", line 1095 in join
+  File "<work>/stem-1.8.2/stem/control.py", line 862 in _close
+  File "<work>/wt-review/review/stem/scenarios/common.py", line 207 in _close
+  File "<work>/stem-1.8.2/stem/socket.py", line 229 in close
+  File "<work>/stem-1.8.2/stem/socket.py", line 292 in _recv
+  File "<work>/stem-1.8.2/stem/socket.py", line 474 in recv
+  File "<work>/stem-1.8.2/stem/control.py", line 948 in _reader_loop
+  File "/usr/local/lib/python3.13/threading.py", line 995 in run
+  File "/usr/local/lib/python3.13/threading.py", line 1044 in _bootstrap_inner
+  File "/usr/local/lib/python3.13/threading.py", line 1015 in _bootstrap
+
+Current thread 0x00007fa69762c740 (most recent call first):
+  File "<work>/wt-review/review/stem/scenarios/common.py", line 156 in report
+  File "<work>/wt-review/review/stem/scenarios/withtor.py", line 158 in main
+  File "<work>/wt-review/review/stem/scenarios/withtor.py", line 163 in <module>

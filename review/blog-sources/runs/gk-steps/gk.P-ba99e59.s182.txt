@@ -1,0 +1,8 @@
+exitmap: <work>/plan/work-fix/trees/P
+stem:    1.8.2 in <work>/venv/lib/python3.13/site-packages/stem
+python:  3.13.18, <work>/venv/bin/python
+files:   <work>/plan/work-fix/runs/k-gk-P.s182
+gk:      time.sleep(5) inserted before attach_stream() in the copy of src/eventhandler.py
+GK_steps                    exit 1 after  2.8s         probes=0
+GK_steps                    exit 1 after  2.8s         probes=0
+summary: 2 scenarios, 2 exits, 0 hangs

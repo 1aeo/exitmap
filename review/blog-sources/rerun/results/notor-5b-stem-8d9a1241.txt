@@ -1,0 +1,6 @@
+no tor, variant 5b: tor dies while a listener is busy, the listener then sends a request (nothing else is going on) [stem 1.8.3 in <work>/stem/stem, python 3.13.18]
+  listener: busy, get_info():  raised SocketClosed after 1.001s
+  later: msg():                raised SocketClosed after 0.000s
+  later: remove_event_listener(): raised SocketClosed after 0.000s
+  later: close():              returned after 0.000s
+RESULT OK  (1.01s)

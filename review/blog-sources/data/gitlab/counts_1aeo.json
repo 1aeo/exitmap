@@ -1,0 +1,72 @@
+{
+ "exitmap_is": {
+  "total": 9,
+  "merged": 0,
+  "closed_unmerged": 9,
+  "opened": 0,
+  "iids": [
+   65,
+   66,
+   68,
+   69,
+   70,
+   71,
+   72,
+   73,
+   74
+  ]
+ },
+ "exitmap_mr": {
+  "total": 25,
+  "merged": 23,
+  "closed_unmerged": 2,
+  "opened": 0,
+  "iids": [
+   34,
+   36,
+   38,
+   39,
+   40,
+   41,
+   42,
+   43,
+   44,
+   45,
+   46,
+   47,
+   48,
+   49,
+   51,
+   52,
+   53,
+   54,
+   56,
+   61,
+   62,
+   63,
+   64,
+   65,
+   66
+  ]
+ },
+ "stem_is": {
+  "total": 1,
+  "merged": 0,
+  "closed_unmerged": 1,
+  "opened": 0,
+  "iids": [
+   11
+  ]
+ },
+ "stem_mr": {
+  "total": 3,
+  "merged": 3,
+  "closed_unmerged": 0,
+  "opened": 0,
+  "iids": [
+   4,
+   5,
+   11
+  ]
+ }
+}

@@ -1,0 +1,5 @@
+exitmap: <work>/wt-477f2da5
+stem:    1.8.2 in <work>/venv314/lib/python3.14/site-packages/stem
+python:  3.14.6, <work>/venv314/bin/python
+N_fakemod                   exit 0 after  2.2s         probes=5
+summary: 1 scenario, 1 exit, 0 hangs

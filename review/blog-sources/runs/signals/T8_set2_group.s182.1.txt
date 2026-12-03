@@ -1,0 +1,10 @@
+command: sig_run_stem.py --exitmap <work>/plan/work-fix/trees/P  --module boundmod --signal INT --target group --at 5 --scenario {"hang": {"match": "SETEVENTS", "nth": 2, "die_after": 9999}}
+python 3.13.18, stem 1.8.2 in <work>/venv/lib/python3.13/site-packages/stem
+group before signal: 2 processes
+signal INT to group at 5.0s: exit 1 after 5.0s
+signal sent at 5.00s; ended 0.03s after the signal
+probes=0 teardown=0 stats_line=0 gave_up=0 tor_dir_removed=True
+did_not_terminate=0 killing=0 terminating=0
+left in the group after exit (+1.5 s): 0
+last traceback: None
+KeyboardInterrupt tracebacks in output: 0

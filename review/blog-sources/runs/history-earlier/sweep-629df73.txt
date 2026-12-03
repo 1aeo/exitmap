@@ -1,0 +1,89 @@
+exitmap: <work>/r64/work-repro64/trees/t-629df73
+stem:    1.8.2 in <work>/venv/lib/python3.13/site-packages/stem
+python:  3.13.18, <work>/venv/bin/python
+files:   <work>/r64/work-repro64/sweep-629
+H_die_in_getinfo            HANG (killed after 26s)    probes=0
+      main thread:         control.py:614 msg <- control.py:3669 extend_circuit <- control.py:3593 new_circuit <- exitmap.py:518 iter_exit_relays <- exitmap.py:458 run_module <- exitmap.py:321 main
+      stem event thread:   queue.py:199 get <- control.py:663 msg <- control.py:1208 get_info <- control.py:489 wrapped <- control.py:1952 get_server_descriptor <- control.py:489 wrapped
+      stem reader thread:  control.py:862 _close <- socket.py:229 close <- socket.py:292 _recv <- socket.py:474 recv <- control.py:948 _reader_loop
+H2_die_in_getinfo_wait      exit 0 after  5.3s         probes=0
+      traceback:           _queue.Empty
+H3_getinfo_prompt_iter      HANG (killed after 26s)    probes=0
+      main thread:         control.py:614 msg <- control.py:3669 extend_circuit <- control.py:3593 new_circuit <- exitmap.py:518 iter_exit_relays <- exitmap.py:458 run_module <- exitmap.py:321 main
+      stem event thread:   queue.py:199 get <- control.py:663 msg <- control.py:1208 get_info <- control.py:489 wrapped <- control.py:1952 get_server_descriptor <- control.py:489 wrapped
+      stem reader thread:  control.py:862 _close <- socket.py:229 close <- socket.py:292 _recv <- socket.py:474 recv <- control.py:948 _reader_loop
+AT_evt_prompt_wait          exit 0 after  0.7s         probes=0
+AT_evt_prompt_iter          HANG (killed after 26s)    probes=0
+      main thread:         control.py:614 msg <- control.py:3669 extend_circuit <- control.py:3593 new_circuit <- exitmap.py:518 iter_exit_relays <- exitmap.py:458 run_module <- exitmap.py:321 main
+      stem event thread:   queue.py:199 get <- control.py:663 msg <- control.py:3790 attach_stream <- eventhandler.py:125 _attach <- eventhandler.py:93 prepare <- eventhandler.py:397 new_stream
+      stem reader thread:  control.py:862 _close <- socket.py:229 close <- socket.py:292 _recv <- socket.py:474 recv <- control.py:948 _reader_loop
+AT_evt_hang_qr_blocked      HANG (killed after 26s)    probes=0
+      other:               
+      queue reader thread: control.py:614 msg <- control.py:1208 get_info <- control.py:489 wrapped <- control.py:3564 get_circuits <- control.py:489 wrapped <- control.py:3543 get_circuit
+      stem event thread:   queue.py:199 get <- control.py:663 msg <- control.py:3790 attach_stream <- eventhandler.py:125 _attach <- eventhandler.py:93 prepare <- eventhandler.py:397 new_stream
+      stem reader thread:  control.py:862 _close <- socket.py:229 close <- socket.py:292 _recv <- socket.py:474 recv <- control.py:948 _reader_loop
+H4_getinfo_hang_qr_blocked  HANG (killed after 26s)    probes=1
+      other:               
+      queue reader thread: control.py:614 msg <- control.py:1208 get_info <- control.py:489 wrapped <- control.py:3564 get_circuits <- control.py:489 wrapped <- control.py:3543 get_circuit
+      stem event thread:   queue.py:199 get <- control.py:663 msg <- control.py:1208 get_info <- control.py:489 wrapped <- control.py:1952 get_server_descriptor <- control.py:489 wrapped
+      stem reader thread:  control.py:862 _close <- socket.py:229 close <- socket.py:292 _recv <- socket.py:474 recv <- control.py:948 _reader_loop
+CC_qr_prompt                exit 0 after  0.8s         probes=1
+GC_qr_prompt                exit 0 after  0.8s         probes=1
+AT_qr_prompt                exit 0 after  0.9s         probes=0
+CC_qr_hang_evt_blocked      HANG (killed after 26s)    probes=2
+      other:               
+      queue reader thread: queue.py:199 get <- control.py:663 msg <- control.py:3732 close_circuit <- eventhandler.py:256 queue_reader
+      stem event thread:   control.py:614 msg <- control.py:1208 get_info <- control.py:489 wrapped <- control.py:1952 get_server_descriptor <- control.py:489 wrapped <- eventhandler.py:49 get_relay_desc
+      stem reader thread:  control.py:862 _close <- socket.py:229 close <- socket.py:292 _recv <- socket.py:474 recv <- control.py:948 _reader_loop
+GC_qr_hang_evt_blocked      HANG (killed after 26s)    probes=2
+      other:               
+      queue reader thread: queue.py:199 get <- control.py:663 msg <- control.py:1208 get_info <- control.py:489 wrapped <- control.py:3564 get_circuits <- control.py:489 wrapped
+      stem event thread:   control.py:614 msg <- control.py:1208 get_info <- control.py:489 wrapped <- control.py:1952 get_server_descriptor <- control.py:489 wrapped <- eventhandler.py:49 get_relay_desc
+      stem reader thread:  control.py:862 _close <- socket.py:229 close <- socket.py:292 _recv <- socket.py:474 recv <- control.py:948 _reader_loop
+AT_qr_hang_evt_blocked      HANG (killed after 26s)    probes=0
+      other:               
+      queue reader thread: queue.py:199 get <- control.py:663 msg <- control.py:3790 attach_stream <- eventhandler.py:125 _attach <- eventhandler.py:91 prepare <- eventhandler.py:270 queue_reader
+      stem event thread:   control.py:614 msg <- control.py:1208 get_info <- control.py:489 wrapped <- control.py:1952 get_server_descriptor <- control.py:489 wrapped <- eventhandler.py:49 get_relay_desc
+      stem reader thread:  control.py:862 _close <- socket.py:229 close <- socket.py:292 _recv <- socket.py:474 recv <- control.py:948 _reader_loop
+F_die_creating              exit 0 after  9.4s         probes=3
+G_die_idle                  exit 0 after  8.5s         probes=13
+      traceback:           _queue.Empty
+J_die_modules_running       exit 0 after  2.7s         probes=1
+Q_die_at_end                exit 0 after  2.2s         probes=5
+N_fakemod                   exit 0 after  2.3s         probes=5
+N_sockmod                   exit 0 after  1.9s         probes=5
+N_sockmod_late              exit 0 after  2.1s         probes=5
+N_failed                    exit 0 after  3.2s         probes=6
+N_two_modules               exit 0 after  5.8s         probes=13
+N_three_modules             exit 0 after  8.7s         probes=31
+      traceback:           _queue.Empty
+N_nodesc                    exit 0 after  8.4s         probes=7
+      traceback:           _queue.Empty
+N_reject                    exit 0 after  3.2s         probes=6
+N_zero_exits                exit 0 after  0.3s         probes=0
+N_one_exit                  exit 0 after  6.0s         probes=4
+      traceback:           _queue.Empty
+N_firsthop                  exit 0 after  0.2s         probes=0
+N_exitfile                  exit 0 after  0.2s         probes=0
+N_setupexc                  exit 0 after  0.3s         probes=0
+N_badmodule                 exit 0 after  2.2s         probes=5
+B_stuck                     exit 0 after  8.7s         probes=9 warnings=0 teardown=0
+      traceback:           _queue.Empty
+B_stuck_failed              exit 0 after  3.4s         probes=6 warnings=0 teardown=1
+B_killed                    exit 0 after  8.7s         probes=9 warnings=0 teardown=0
+      traceback:           _queue.Empty
+B_lost_circuit              exit 0 after  8.7s         probes=9 warnings=0 teardown=0
+      traceback:           _queue.Empty
+B_chatty                    exit 0 after 19.0s         probes=5 warnings=0 teardown=1
+B_silent                    exit 0 after  7.2s         probes=4 warnings=0 teardown=0
+      traceback:           _queue.Empty
+B_silent_chatty             exit 0 after 19.3s         probes=5 warnings=0 teardown=1
+B_build_delay               exit 0 after  8.5s         probes=1 warnings=0 teardown=0
+      traceback:           _queue.Empty
+B_two_modules               exit 0 after 11.4s         probes=30 warnings=0 teardown=0
+      probes:              boundmod 19, fakemod2 11
+      traceback:           _queue.Empty
+B_two_modules_failed        exit 0 after 11.4s         probes=28 warnings=0 teardown=0
+      probes:              boundmod 17, fakemod2 11
+      traceback:           _queue.Empty
+summary: 41 scenarios, 33 exits, 8 hangs (H_die_in_getinfo, H3_getinfo_prompt_iter, AT_evt_prompt_iter, AT_evt_hang_qr_blocked, H4_getinfo_hang_qr_blocked, CC_qr_hang_evt_blocked, GC_qr_hang_evt_blocked, AT_qr_hang_evt_blocked)

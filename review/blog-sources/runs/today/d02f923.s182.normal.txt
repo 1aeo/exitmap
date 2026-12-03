@@ -1,0 +1,22 @@
+exitmap: <work>/upstream-1201/emu/trees/d02f923
+stem:    1.8.2 in <work>/venv/lib/python3.13/site-packages/stem
+python:  3.13.18, <work>/venv/bin/python
+files:   <work>/upstream-1201/emu/k-d02f923.normal
+N_fakemod                   exit 0 after  2.2s         probes=5
+N_sockmod                   exit 0 after  2.0s         probes=5
+N_sockmod_late              exit 0 after  2.1s         probes=5
+N_failed                    exit 0 after  3.2s         probes=6
+N_two_modules               exit 0 after  6.3s         probes=14
+N_three_modules             exit 0 after  4.3s         probes=13
+N_nodesc                    exit 0 after  3.3s         probes=7
+N_reject                    exit 0 after  3.1s         probes=6
+N_zero_exits                exit 0 after  0.2s         probes=0
+N_one_exit                  exit 0 after  1.7s         probes=2
+N_firsthop                  exit 0 after  0.2s         probes=0
+N_exitfile                  exit 0 after  0.2s         probes=0
+N_setupexc                  exit 0 after  0.4s         probes=0
+N_badmodule                 exit 0 after  2.2s         probes=5
+X_gap_sockmod               exit 0 after 28.7s         probes=5
+X_one_exit_one_module       exit 0 after  0.9s         probes=1
+X_one_exit_slow             exit 0 after  6.4s         probes=1
+summary: 17 scenarios, 17 exits, 0 hangs

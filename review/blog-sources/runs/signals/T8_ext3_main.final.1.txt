@@ -1,0 +1,11 @@
+command: sig_run_stem.py --exitmap <work>/plan/work-fix/trees/P --stem <work>/stem/final --module boundmod --signal INT --target main --at 5 --scenario {"hang": {"match": "EXTENDCIRCUIT", "nth": 3, "die_after": 9999}}
+python 3.13.18, stem 1.8.3 in <work>/stem/final/stem
+group before signal: 4 processes
+signal INT to main at 5.0s: exit 1 after 5.1s
+signal sent at 5.00s; ended 0.06s after the signal
+probes=2 teardown=1 stats_line=1 gave_up=0 tor_dir_removed=True
+did_not_terminate=0 killing=0 terminating=0
+left in the group after exit (+1.5 s): 1
+   pid 30420 state Z 
+last traceback: None
+KeyboardInterrupt tracebacks in output: 0

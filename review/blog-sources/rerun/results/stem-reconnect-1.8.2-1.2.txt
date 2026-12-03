@@ -1,0 +1,6 @@
+listener: not alive, nothing to do
+status listener: calling reconnect()...
+status listener: reconnect() returned
+main: calling close()...
+main: close() returned
+rc=0

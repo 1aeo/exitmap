@@ -1,0 +1,33 @@
+Runs made on 2026-12-02 between 17:51 and 17:56 UTC, one run each, sequential (--jobs 1),
+Linux, Python 3.13.18, an otherwise idle machine (load average 0.02 before the first run).
+
+Emulator: review/exitmap/emulator/ of the GitHub branch claude/gallant-newton-bdte6o at f79dfaf
+(run.py, faketor/tor, fakemods/, data/ as published; nothing changed). The trees were exported with git archive
+from local clones at the commits below; the clone commands give the same trees.
+exitmap: upstream main 477f2da5c731e0927e149984330f6ab59c401ecf (!61-!66 merged), via git archive.
+stem: the released 1.8.2 from PyPI (default), or stem maint 8d9a1241ca8aa46d0b2afff9093b87fda6c88f94
+(stem!11 merged; reports itself as 1.8.3), via git archive, passed with --stem.
+
+  git clone https://gitlab.torproject.org/tpo/network-health/exitmap.git em && git -C em checkout 477f2da5
+  git clone https://gitlab.torproject.org/tpo/network-health/stem.git st && git -C st checkout 8d9a1241
+  python3 -m venv v && v/bin/pip install stem==1.8.2 pysocks dnspython   (used: stem 1.8.2, PySocks 1.7.1, dnspython 2.9.2)
+  cd review/exitmap/emulator
+  ../../../v/bin/python run.py --exitmap ../../../em --jobs 1 @death                              # main477f.pub.s182.death.txt
+  ../../../v/bin/python run.py --exitmap ../../../em --stem ../../../st --jobs 1 @death           # main477f.pub.s8d9a.death.txt
+  ../../../v/bin/python run.py --exitmap ../../../em --jobs 1 @normal                             # main477f.pub.s182.normal.txt
+  ../../../v/bin/python run.py --exitmap ../../../em --jobs 1 --idle-timeout 5 B_stuck B_stuck_failed B_killed   # main477f.pub.s182.bound3.txt
+
+Results (summary lines):
+  @death, stem 1.8.2:          17 scenarios, 16 exits, 1 hang (H_die_in_getinfo); every exit with status 1
+  @death, stem maint 8d9a1241: 17 scenarios, 17 exits, 0 hangs; every exit with status 1
+  @normal, stem 1.8.2:         14 scenarios, 14 exits; N_failed probes=6, N_reject 6, N_two_modules 14, N_three_modules 13
+  B_stuck, B_killed:           HANG (main thread in wait()); B_stuck_failed exit 0 after 3.4 s, probes=6
+
+Python 3.14 (2026-12-02, 17:57-18:00 UTC; Python 3.14.6, whose default start method on Linux is forkserver;
+a new venv with stem 1.8.2, PySocks 1.7.1, dnspython 2.9.2; --jobs 4, as the hangs do not depend on timing):
+  python3.14 -m venv v314 && v314/bin/pip install stem==1.8.2 pysocks dnspython
+  ../../../v314/bin/python run.py --exitmap ../../../em --python ../../../v314/bin/python --jobs 4 @normal   # main477f.pub.py314.normal.txt
+Result: 14 scenarios, 4 exits, 10 hangs, all 10 with probes=0. The 4 that end stop before a circuit is built
+(N_zero_exits exit 0; N_firsthop, N_exitfile, N_setupexc exit 1). The exitmap log of each of the 10 has stem's
+"Event listener raised an uncaught exception (Can't pickle local object
+<class 'relayselector.get_exits.<locals>.UniversalSet'>)" (one line: py314_pickle_line.txt).

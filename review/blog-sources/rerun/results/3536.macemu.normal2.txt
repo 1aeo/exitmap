@@ -1,0 +1,7 @@
+exitmap: <work>/wt-3536731
+stem:    1.8.2 in <work>/venv313/lib/python3.13/site-packages/stem
+python:  3.13.18, <work>/venv313/bin/python
+files:   <work>/runs/k-3536.macemu.normal2
+N_fakemod                   exit 1 after  1.8s         probes=0
+N_zero_exits                exit 0 after  0.4s         probes=0
+summary: 2 scenarios, 2 exits, 0 hangs

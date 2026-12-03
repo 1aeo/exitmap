@@ -1,0 +1,216 @@
+..FFFF.                                                                  [100%]
+=================================== FAILURES ===================================
+____________________ test_new_circuit_ignores_conflux_legs _____________________
+
+handler = <eventhandler.EventHandler object at 0x7f075b9c2d50>
+
+    def test_new_circuit_ignores_conflux_legs(handler):
+        handler.exit_destinations[EXIT_RELAY] = set()
+        # The exit relay of a leg may or may not be one which we scan.
+        for circ_id, exit_relay in [("7", "E" * 40), ("9", EXIT_RELAY)]:
+>           process = new_circuit(handler, "%s BUILT $%s~c,$%s~d,$%s~e "
+                                  "BUILD_FLAGS=NEED_CAPACITY,NEED_UPTIME "
+                                  "PURPOSE=CONFLUX_UNLINKED"
+                                  % (circ_id, "C" * 40, "D" * 40, exit_relay))
+
+test/test_eventhandler.py:58: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+test/test_eventhandler.py:36: in new_circuit
+    handler.new_circuit(event)
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+
+self = <eventhandler.EventHandler object at 0x7f075b9c2d50>
+circ_event = <stem.response.events.CircuitEvent object at 0x7f075b9daba0>
+
+    def new_circuit(self, circ_event):
+        """
+        Invoke a new probing module when a new circuit becomes ready.
+        """
+    
+        self.stats.update_circs(circ_event)
+        self.check_finished()
+    
+        if circ_event.status not in [CircStatus.BUILT]:
+            return
+    
+        last_hop = circ_event.path[-1]
+        exit_fpr = last_hop[0]
+        log.debug("Circuit for exit relay \"%s\" is built.  "
+                  "Now invoking probing module.", exit_fpr)
+    
+        run_cmd_over_tor = command.Command(self.queue,
+                                           circ_event.id,
+                                           self.socks_port)
+        if not self.controller.is_alive():
+            log.error("Error creating new circuit: controller not alive.")
+            return
+        exit_desc = get_relay_desc(self.controller, exit_fpr)
+        if exit_desc is None:
+            log.warning("Descriptor unavailable for %s; skipping circuit %s.",
+                        exit_fpr, circ_event.id)
+            try:
+                self.controller.close_circuit(circ_event.id)
+            except (stem.InvalidArguments, stem.InvalidRequest) as err:
+                log.debug("Could not close circuit because: %s", err)
+            except Exception as err:
+                log.error("Error while closing circuit: %s!", err, exc_info=True)
+            # Add this circuit to finished_streams so check_finished()
+            # doesn't block waiting for a sentinel that will never arrive.
+            self.queue.put((circ_event.id, None))
+            return
+    
+        proc = multiprocessing.Process(target=module_call, args=(
+            self.queue,
+            self.module.probe,
+            circ_event.id,
+            self.socks_port,
+            exit_desc,
+            run_cmd_over_tor,
+>           self.exit_destinations[exit_fpr],
+            ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+            self.target_host,
+            self.target_port
+        ))
+E       KeyError: 'EEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEE'
+
+src/eventhandler.py:435: KeyError
+------------------------------ Captured log setup ------------------------------
+DEBUG    eventhandler:eventhandler.py:237 Starting thread to read from IPC queue.
+------------------------------ Captured log call -------------------------------
+INFO     stem:log.py:174 CIRC event had an unrecognized purpose (CONFLUX_UNLINKED). Maybe a new addition to the control protocol? Full Event: 'CIRC 7 BUILT $CCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCC~c,$DDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDD~d,$EEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEE~e BUILD_FLAGS=NEED_CAPACITY,NEED_UPTIME PURPOSE=CONFLUX_UNLINKED'
+DEBUG    eventhandler:eventhandler.py:313 failedCircs=0, builtCircs=1, totalCircs=0, finishedStreams=0
+DEBUG    eventhandler:eventhandler.py:404 Circuit for exit relay "EEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEE" is built.  Now invoking probing module.
+---------------------------- Captured log teardown -----------------------------
+DEBUG    eventhandler:eventhandler.py:361 Calling module's teardown() function.
+INFO     eventhandler:eventhandler.py:364 Ran 0 module(s) in 0:00:00.029306 and 0/0 circuits failed (0.00%).
+DEBUG    eventhandler:eventhandler.py:250 IPC queue received shutdown signal.
+_________________ test_new_circuit_ignores_other_tor_circuits __________________
+
+handler = <eventhandler.EventHandler object at 0x7f075ba42b10>
+
+    def test_new_circuit_ignores_other_tor_circuits(handler):
+        handler.exit_destinations[EXIT_RELAY] = set()
+        # A predicted circuit to one of the exit relays which we scan, and a
+        # directory tunnel.
+        for content in ["5 BUILT $%s~c,$%s~d,$%s~b BUILD_FLAGS=NEED_CAPACITY "
+                        "PURPOSE=GENERAL" % ("C" * 40, "D" * 40, EXIT_RELAY),
+                        "1 FAILED BUILD_FLAGS=ONEHOP_TUNNEL,IS_INTERNAL,"
+                        "NEED_CAPACITY PURPOSE=GENERAL REASON=CHANNEL_CLOSED"]:
+            process = new_circuit(handler, content)
+>           process.assert_not_called()
+
+test/test_eventhandler.py:75: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+
+self = <MagicMock name='Process' id='139669560582768'>
+
+    def assert_not_called(self):
+        """assert that the mock was never called.
+        """
+        if self.call_count != 0:
+            msg = ("Expected '%s' to not have been called. Called %s times.%s"
+                   % (self._mock_name or 'mock',
+                      self.call_count,
+                      self._calls_repr()))
+>           raise AssertionError(msg)
+E           AssertionError: Expected 'Process' to not have been called. Called 1 times.
+E           Calls: [call(target=<function module_call at 0x7f075ba35a80>, args=(<multiprocessing.queues.Queue object at 0x7f075ba42d70>, <Mock name='mock.probe' id='139669560583776'>, '5', 9050, <Mock name='mock.get_server_descriptor()' id='139669560583440'>, <command.Command object at 0x7f075a88d810>, set(), None, None)),
+E            call().start()].
+
+/usr/local/lib/python3.13/unittest/mock.py:940: AssertionError
+------------------------------ Captured log setup ------------------------------
+DEBUG    eventhandler:eventhandler.py:237 Starting thread to read from IPC queue.
+------------------------------ Captured log call -------------------------------
+DEBUG    eventhandler:eventhandler.py:313 failedCircs=0, builtCircs=1, totalCircs=0, finishedStreams=0
+DEBUG    eventhandler:eventhandler.py:404 Circuit for exit relay "BBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBB" is built.  Now invoking probing module.
+---------------------------- Captured log teardown -----------------------------
+DEBUG    eventhandler:eventhandler.py:361 Calling module's teardown() function.
+INFO     eventhandler:eventhandler.py:364 Ran 0 module(s) in 0:00:00.046270 and 0/0 circuits failed (0.00%).
+DEBUG    eventhandler:eventhandler.py:250 IPC queue received shutdown signal.
+_______________ test_new_circuit_counts_timed_out_circuits_once ________________
+
+handler = <eventhandler.EventHandler object at 0x7f075a8c96e0>
+
+    def test_new_circuit_counts_timed_out_circuits_once(handler):
+        handler.stats.total_circuits = 2
+        # Tor reports that our circuit timed out, but keeps it to see whether its
+        # first hop still answers, and reports it as failed again when it gives
+        # up.
+        for content in ["37 FAILED PURPOSE=GENERAL REASON=TIMEOUT",
+                        "37 FAILED PURPOSE=MEASURE_TIMEOUT "
+                        "REASON=MEASUREMENT_EXPIRED"]:
+            new_circuit(handler, content)
+>       assert 1 == handler.stats.failed_circuits
+E       assert 1 == 2
+E        +  where 2 = <stats.Statistics object at 0x7f075a8c9350>.failed_circuits
+E        +    where <stats.Statistics object at 0x7f075a8c9350> = <eventhandler.EventHandler object at 0x7f075a8c96e0>.stats
+
+test/test_eventhandler.py:89: AssertionError
+------------------------------ Captured log setup ------------------------------
+DEBUG    eventhandler:eventhandler.py:237 Starting thread to read from IPC queue.
+------------------------------ Captured log call -------------------------------
+DEBUG    stats:stats.py:57 Circuit failed because: TIMEOUT
+DEBUG    eventhandler:eventhandler.py:313 failedCircs=1, builtCircs=0, totalCircs=2, finishedStreams=0
+DEBUG    stats:stats.py:57 Circuit failed because: MEASUREMENT_EXPIRED
+DEBUG    eventhandler:eventhandler.py:313 failedCircs=2, builtCircs=0, totalCircs=2, finishedStreams=0
+---------------------------- Captured log teardown -----------------------------
+DEBUG    eventhandler:eventhandler.py:361 Calling module's teardown() function.
+INFO     eventhandler:eventhandler.py:364 Ran 0 module(s) in 0:00:00.005096 and 2/2 circuits failed (100.00%).
+DEBUG    eventhandler:eventhandler.py:250 IPC queue received shutdown signal.
+______________ test_new_circuit_does_not_probe_timed_out_circuits ______________
+
+handler = <eventhandler.EventHandler object at 0x7f075a968ef0>
+
+    def test_new_circuit_does_not_probe_timed_out_circuits(handler):
+        handler.stats.total_circuits = 2
+        handler.exit_destinations[EXIT_RELAY] = set()
+        # If the first hop still answers and the circuit is built in time, Tor
+        # closes it at once.
+        for content in ["38 FAILED PURPOSE=GENERAL REASON=TIMEOUT",
+                        "38 EXTENDED $%s~a PURPOSE=MEASURE_TIMEOUT" % FIRST_HOP,
+                        "38 EXTENDED %s PURPOSE=MEASURE_TIMEOUT" % OUR_PATH,
+                        "38 BUILT %s PURPOSE=MEASURE_TIMEOUT" % OUR_PATH,
+                        "38 CLOSED %s PURPOSE=MEASURE_TIMEOUT REASON=FINISHED"
+                        % OUR_PATH]:
+            process = new_circuit(handler, content)
+>           process.assert_not_called()
+
+test/test_eventhandler.py:106: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+
+self = <MagicMock name='Process' id='139669559494704'>
+
+    def assert_not_called(self):
+        """assert that the mock was never called.
+        """
+        if self.call_count != 0:
+            msg = ("Expected '%s' to not have been called. Called %s times.%s"
+                   % (self._mock_name or 'mock',
+                      self.call_count,
+                      self._calls_repr()))
+>           raise AssertionError(msg)
+E           AssertionError: Expected 'Process' to not have been called. Called 1 times.
+E           Calls: [call(target=<function module_call at 0x7f075ba35a80>, args=(<multiprocessing.queues.Queue object at 0x7f075a969250>, <Mock name='mock.probe' id='139669559495712'>, '38', 9050, <Mock name='mock.get_server_descriptor()' id='139669559495376'>, <command.Command object at 0x7f075a88e210>, set(), None, None)),
+E            call().start()].
+
+/usr/local/lib/python3.13/unittest/mock.py:940: AssertionError
+------------------------------ Captured log setup ------------------------------
+DEBUG    eventhandler:eventhandler.py:237 Starting thread to read from IPC queue.
+------------------------------ Captured log call -------------------------------
+DEBUG    stats:stats.py:57 Circuit failed because: TIMEOUT
+DEBUG    eventhandler:eventhandler.py:313 failedCircs=1, builtCircs=0, totalCircs=2, finishedStreams=0
+DEBUG    eventhandler:eventhandler.py:313 failedCircs=1, builtCircs=0, totalCircs=2, finishedStreams=0
+DEBUG    eventhandler:eventhandler.py:313 failedCircs=1, builtCircs=0, totalCircs=2, finishedStreams=0
+DEBUG    eventhandler:eventhandler.py:313 failedCircs=1, builtCircs=1, totalCircs=2, finishedStreams=0
+DEBUG    eventhandler:eventhandler.py:404 Circuit for exit relay "BBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBB" is built.  Now invoking probing module.
+---------------------------- Captured log teardown -----------------------------
+DEBUG    eventhandler:eventhandler.py:361 Calling module's teardown() function.
+INFO     eventhandler:eventhandler.py:364 Ran 0 module(s) in 0:00:00.026804 and 1/2 circuits failed (50.00%).
+DEBUG    eventhandler:eventhandler.py:250 IPC queue received shutdown signal.
+=========================== short test summary info ============================
+FAILED test/test_eventhandler.py::test_new_circuit_ignores_conflux_legs - Key...
+FAILED test/test_eventhandler.py::test_new_circuit_ignores_other_tor_circuits
+FAILED test/test_eventhandler.py::test_new_circuit_counts_timed_out_circuits_once
+FAILED test/test_eventhandler.py::test_new_circuit_does_not_probe_timed_out_circuits
+4 failed, 3 passed in 0.14s
+rc=1

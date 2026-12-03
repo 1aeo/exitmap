@@ -1,0 +1,192 @@
+when_utc	who	ref	event	source
+2020-09-01T16:32:37Z	kushal	!1	opened: Initial Python3 support	https://gitlab.torproject.org/tpo/network-health/exitmap/-/merge_requests/1
+2020-11-08T22:09:46Z	gk	#4	opened: Investigate circuit build errors in exitmap	https://gitlab.torproject.org/tpo/network-health/exitmap/-/issues/4
+2020-11-09T19:40:58Z	gk	#5	opened: exitmap breaks with stem > 1.8.3	https://gitlab.torproject.org/tpo/network-health/exitmap/-/issues/5
+2020-11-23T16:26:46Z	phw	!1	merged (merge commit ebd0acbd)	https://gitlab.torproject.org/tpo/network-health/exitmap/-/merge_requests/1
+2021-03-12T19:22:24Z	gk	#21	opened: Failed to attach stream because of unknown circuit	https://gitlab.torproject.org/tpo/network-health/exitmap/-/issues/21
+2021-03-12T19:24:16Z	gk	#22	opened: Log which circuits failed during scan	https://gitlab.torproject.org/tpo/network-health/exitmap/-/issues/22
+2021-03-12T19:36:12Z	gk	#26	opened: Remove temporal directories when exitmap exits	https://gitlab.torproject.org/tpo/network-health/exitmap/-/issues/26
+2021-03-12T19:39:36Z	gk	#28	"opened: Exitmap fails when circuits are ""overused"""	https://gitlab.torproject.org/tpo/network-health/exitmap/-/issues/28
+2021-08-20T12:48:15Z	gk	#36	opened: exitmap hangs if it re-uses the data dir given with the -t argument and no consensus or new descriptors are downloaded	https://gitlab.torproject.org/tpo/network-health/exitmap/-/issues/36
+2021-08-31T17:15:33Z	dgoulet	#36	"dgoulet on the bootstrap hang [Q48]: ""The `__DisabledPredictedCircuits` option that exitmap uses is the culprit I believe."""	https://gitlab.torproject.org/tpo/network-health/exitmap/-/issues/36#note_2749533
+2021-09-01T09:16:52Z	gk	#36	"gk on why exitmap needs that option [Q49]: ""And, indeed, it seems removing that option interferes with `exitmap`'s inner working leading sometimes to a deadlock/stalled instance."""	https://gitlab.torproject.org/tpo/network-health/exitmap/-/issues/36#note_2749667
+2022-06-21T09:27:03Z	juga	!12	opened: Remove tor config option that hangs bootstraping Tor	https://gitlab.torproject.org/tpo/network-health/exitmap/-/merge_requests/12
+2022-06-21T10:29:04Z	gk	!12	"gk on setting the option at runtime [Q50]: ""Interesting. I wonder why setting that option at runtime works and whether the `exitmap` behavior is still the same after doing that."""	https://gitlab.torproject.org/tpo/network-health/exitmap/-/merge_requests/12#note_2815609
+2022-06-21T14:19:59Z	juga	!12	"juga's answer [Q51]: ""I think the behaviour should be the same, dunno how to check it now. Maybe we can ask tor core people"""	https://gitlab.torproject.org/tpo/network-health/exitmap/-/merge_requests/12#note_2815719
+2022-06-22T17:18:31Z	gk	!12	merged as is (fast-forward to a9e5e8b6)	https://gitlab.torproject.org/tpo/network-health/exitmap/-/merge_requests/12
+2022-06-22T17:18:31Z	juga	#36	closed (commit a9e5e8b68510c4aa3c4eee73b6e4127e0)	https://gitlab.torproject.org/tpo/network-health/exitmap/-/issues/36
+2022-07-14T10:47:09Z	petlix	!14	opened: Updated bin/exitmap for solving issue 26	https://gitlab.torproject.org/tpo/network-health/exitmap/-/merge_requests/14
+2022-08-12T14:25:27Z	gk	!14	"gk on what #26 is about [Q60]: ""The issue is that `exitmap` does not clean up temporary directories after it's shut down."""	https://gitlab.torproject.org/tpo/network-health/exitmap/-/merge_requests/14#note_2827671
+2022-09-20T15:50:40Z	juga	!14	"juga's review suggestion that !16 merged [Q47]: ""finally: print(""Removing tmp files..."") shutil.rmtree(args.tor_dir) sys.exit(failed)"""	https://gitlab.torproject.org/tpo/network-health/exitmap/-/merge_requests/14#note_2836110
+2022-09-27T07:26:33Z		stem tag 1.8.1	stem 1.8.1 tagged (git tag in tpo/network-health/stem)	git -C stem.git for-each-ref refs/tags  (clone of https://gitlab.torproject.org/tpo/network-health/stem.git)
+2022-09-27T09:13:09Z	juga	!16	opened: Delete tor's temporal directories on exit	https://gitlab.torproject.org/tpo/network-health/exitmap/-/merge_requests/16
+2022-09-27T09:13:56Z	juga	!16	merged (merge commit b7e9ef3d)	https://gitlab.torproject.org/tpo/network-health/exitmap/-/merge_requests/16
+2022-09-27T09:13:56Z	petlix	#26	closed (commit c62caf5325306ee790073a1e31d71b479)	https://gitlab.torproject.org/tpo/network-health/exitmap/-/issues/26
+2022-09-27T09:15:28Z	juga	!14	closed	https://gitlab.torproject.org/tpo/network-health/exitmap/-/merge_requests/14
+2022-09-28T20:13:57Z		PyPI stem 1.8.1	stem 1.8.1 uploaded to PyPI (latest PyPI release on 2026-12-02: 1.8.2)	https://pypi.org/pypi/stem/json
+2023-05-04T12:00:18Z	art	!21	opened: Wrap the exitmap binary main in an execution guard	https://gitlab.torproject.org/tpo/network-health/exitmap/-/merge_requests/21
+2023-05-04T12:36:06Z	art	!21	"art on macOS (spawn) [Q52]: ""Specifically it was failing to serialise the `module_closure` call throwing these exceptions:"""	https://gitlab.torproject.org/tpo/network-health/exitmap/-/merge_requests/21#note_2900009
+2023-05-08T06:29:33Z	gk	#45	opened: exitmap on macOS/Windows is busted	https://gitlab.torproject.org/tpo/network-health/exitmap/-/issues/45
+2023-05-08T16:15:51Z	art	#46	opened: Support scanning multiple targets over the full exit list	https://gitlab.torproject.org/tpo/network-health/exitmap/-/issues/46
+2023-05-09T08:30:11Z	gk	#46	"gk on art's analysis [Q54]: ""Thanks for the great analysis. I think you are correct in what is happening."""	https://gitlab.torproject.org/tpo/network-health/exitmap/-/issues/46#note_2901015
+2023-05-15T17:49:14Z	juga	!21	"juga merges !21 [Q53]: ""The changes lgtm and tests pass in linux. I currently don't have a way to test this in macOS/Windows."""	https://gitlab.torproject.org/tpo/network-health/exitmap/-/merge_requests/21#note_2902885
+2023-05-15T17:49:23Z	juga	!21	merged (merge commit 75643153)	https://gitlab.torproject.org/tpo/network-health/exitmap/-/merge_requests/21
+2023-05-16T07:26:48Z	gk	#45	closed (by hand)	https://gitlab.torproject.org/tpo/network-health/exitmap/-/issues/45
+2023-06-01T08:03:29Z		stem tag 1.8.2	stem 1.8.2 tagged (git tag in tpo/network-health/stem)	git -C stem.git for-each-ref refs/tags  (clone of https://gitlab.torproject.org/tpo/network-health/stem.git)
+2023-06-06T06:37:21Z		PyPI stem 1.8.2	stem 1.8.2 uploaded to PyPI (latest PyPI release on 2026-12-02: 1.8.2)	https://pypi.org/pypi/stem/json
+2023-07-07T18:57:00Z	trinity-1686a	stem!1	opened: add new line at the end of inner hs descriptor	https://gitlab.torproject.org/tpo/network-health/stem/-/merge_requests/1
+2023-07-10T08:06:01Z	gk	stem!1	"gk (2023) on how stem is maintained [Q38]: ""We are essentially only backporting things and do point releases to keep things running."""	https://gitlab.torproject.org/tpo/network-health/stem/-/merge_requests/1#note_2920748
+2023-07-10T09:01:54Z	gk	stem!1	closed	https://gitlab.torproject.org/tpo/network-health/stem/-/merge_requests/1
+2023-12-05T13:00:36Z	art	#46	"art's answer (2023-12-05) [Q69]: ""I ended up rewriting exitmap using txtorcon focusing on the subset of features I needed"""	https://gitlab.torproject.org/tpo/network-health/exitmap/-/issues/46#note_2973022
+2023-12-13T07:32:56Z	gk	#46	"gk (2023) [Q55]: ""My gut feeling is that your effort might be a bit wasted right now given that arti is looming on the horizon and switching over to that for exit scanning is what we want to do sooner than later."""	https://gitlab.torproject.org/tpo/network-health/exitmap/-/issues/46#note_2976536
+2024-02-08T15:31:50Z		stem tag 1.8.3	stem 1.8.3 tagged (git tag in tpo/network-health/stem)	git -C stem.git for-each-ref refs/tags  (clone of https://gitlab.torproject.org/tpo/network-health/stem.git)
+2025-09-29T14:11:19Z	gk	stem#4	"gk opens stem#4 (setDaemon deprecation) [Q39]: ""If we do another point/maintenance release at some point then this might be easily addressable as well..."""	https://gitlab.torproject.org/tpo/network-health/stem/-/issues/4
+2025-09-29T14:11:19Z	gk	stem#4	opened: Fix DeprecationWarning regarding `setDaemon()`	https://gitlab.torproject.org/tpo/network-health/stem/-/issues/4
+2025-09-29T14:11:19Z	gk	stem#4	"the warning gk quotes in stem#4 [Q70]: ""DeprecationWarning: setDaemon() is deprecated, set the daemon attribute instead"""	https://gitlab.torproject.org/tpo/network-health/stem/-/issues/4
+2025-11-10T16:11:40Z	gk	#61	"gk opens #61 [Q01]: ""For some time now we don't get our weekly reports sent to the mailing list anymore. On 2025-10-27 we got a success mail but nothing afterwards."""	https://gitlab.torproject.org/tpo/network-health/exitmap/-/issues/61
+2025-11-10T16:11:40Z	gk	#61	opened: DNS resolution check script does not report any relays with issues anymore	https://gitlab.torproject.org/tpo/network-health/exitmap/-/issues/61
+2025-11-11T09:23:27Z	gk	#61	"gk on scans that sometimes ended [Q02]: ""so there might be cases where the scripts getting killed/un-wedging themselves so that our bash script can finish and sent mail out."""	https://gitlab.torproject.org/tpo/network-health/exitmap/-/issues/61#note_3286041
+2025-11-11T11:06:45Z	gk	#61	"gk reads the queue reader code [Q03]: ""so I guess we get stuck in `stem`'s `self.controller.close_circuit(circ_id)`."""	https://gitlab.torproject.org/tpo/network-health/exitmap/-/issues/61#note_3286079
+2025-11-11T13:08:05Z	gk	#61	"gk rules out the mail pipeline [Q04]: ""So, whatever issue we have here is an `exitmap`/`stem` one."""	https://gitlab.torproject.org/tpo/network-health/exitmap/-/issues/61#note_3286146
+2025-11-20T12:14:20Z	gk	#61	"gk instruments stem [Q05]: ""I am now using a custom, instrumented `stem` to check whether we got stuck somewhere in `close_circuit()`."""	https://gitlab.torproject.org/tpo/network-health/exitmap/-/issues/61#note_3290488
+2026-01-13T08:59:25Z	gk	#62	opened: Stem WARNINGs show up since 2025-11-20	https://gitlab.torproject.org/tpo/network-health/exitmap/-/issues/62
+2026-01-15T16:20:44Z	gk	#61	"gk's instrumented stem points to the spot (2025-12-22 log) [Q06]: ""Indeed we get stuck there it seems:"""	https://gitlab.torproject.org/tpo/network-health/exitmap/-/issues/61#note_3326414
+2026-01-15T16:21:57Z	gk	#62	closed (by hand)	https://gitlab.torproject.org/tpo/network-health/exitmap/-/issues/62
+2026-01-15T16:21:58Z	gk	#62	"gk closes #62 [Q16]: ""That's a bit embarrassing but I forgot that the `stem` code I instrumented for #61 applies to all `exitmap` scans using the patched `stem` checkout for #61. So, closing."""	https://gitlab.torproject.org/tpo/network-health/exitmap/-/issues/62#note_3326420
+2026-01-26T15:01:12Z	gk	#61	"gk suspects Tor dying as the trigger [Q07]: ""I think what happens is Tor dying on us and the controller channel getting dysfunctional but `exitmap`/`stem` is not dealing with that scenario properly but just keeps hanging."""	https://gitlab.torproject.org/tpo/network-health/exitmap/-/issues/61#note_3330817
+2026-01-26T15:05:06Z	gk	#61	"gk proposes the is_alive() check [Q08]: ""I think we can work around that by checking `is_alive()` before sending our commands to the controller."""	https://gitlab.torproject.org/tpo/network-health/exitmap/-/issues/61#note_3330821
+2026-01-26T15:33:32Z	gk	#61	"gk's steps to reproduce (one exit, a 5 s sleep, kill Tor) [Q09]: ""which gives you 5s to kill the `exitmap`-started Tor process by hand while `exitmap` is waiting to attach the stream to the ciruit."""	https://gitlab.torproject.org/tpo/network-health/exitmap/-/issues/61#note_3330854
+2026-01-26T15:33:40Z	gk	#61	assigned to juga	https://gitlab.torproject.org/tpo/network-health/exitmap/-/issues/61
+2026-01-27T13:31:18Z	juga	!33	opened: Terminate when controller is not alive	https://gitlab.torproject.org/tpo/network-health/exitmap/-/merge_requests/33
+2026-01-27T13:33:46Z	juga	!33	"juga on the key line of !33 [Q12]: ""The important part is the `break` inside `while True`, so that the process doesn't freeze."""	https://gitlab.torproject.org/tpo/network-health/exitmap/-/merge_requests/33#note_3331355
+2026-01-27T13:36:14Z	juga	#61	"juga splits #61 in two [Q10]: ""So, this issue is 2: 1. tor dies 2. exitmap was just hanging when that happen !33 should solve 2."""	https://gitlab.torproject.org/tpo/network-health/exitmap/-/issues/61#note_3331360
+2026-01-27T13:40:06Z	juga	!33	"juga on why exceptions never showed [Q13]: ""Ah, what i didn't figure out is why the exceptions you added in your patch weren't being printed, and now instead detecting the controller is not alive before works. Threading mysteries... ;)"""	https://gitlab.torproject.org/tpo/network-health/exitmap/-/merge_requests/33#note_3331368
+2026-01-28T07:40:01Z	gk	!33	"gk asks whether !33 can close #61 [Q14]: ""For the commit message: do you expect other parts done for #61? If not, then I think we can just close the ticket with this patch and move on with our lives."""	https://gitlab.torproject.org/tpo/network-health/exitmap/-/merge_requests/33#note_3332546
+2026-01-28T08:46:02Z	gk	!33	"gk on an aliveness check as a crutch for now [Q15]: ""Yeah, I was interested in solving those mysteries but realized that this would be harder than expected. :) Given that exitmap + stem is not the future as we move to arti I thought just checking for aliveness might be a sufficient crutch at this point..."""	https://gitlab.torproject.org/tpo/network-health/exitmap/-/merge_requests/33#note_3332573
+2026-01-28T10:27:36Z	gk	!33	merged as is (fast-forward to b3bedb85)	https://gitlab.torproject.org/tpo/network-health/exitmap/-/merge_requests/33
+2026-01-28T10:27:36Z	gk	#61	closed (commit 629df733092c7a0890c8605d3c94b07af)	https://gitlab.torproject.org/tpo/network-health/exitmap/-/issues/61
+2026-01-29T16:29:03Z	gk	#61	"gk links the underlying Tor issue (not publicly readable on 2026-12-02) [Q11]: ""FWIW, I ""reproduced"" the underlying tor issue and filed https://gitlab.torproject.org/tpo/core/tor/-/issues/41204 accordingly."""	https://gitlab.torproject.org/tpo/network-health/exitmap/-/issues/61#note_3333810
+2026-02-02T07:45:01Z	gk	#64	"gk opens #64 [Q17]: ""However, while that does not affect a test for single relays it breaks network scans with:"""	https://gitlab.torproject.org/tpo/network-health/exitmap/-/issues/64
+2026-02-02T07:45:01Z	gk	#64	opened: Queue timeout breaks exitmap modules	https://gitlab.torproject.org/tpo/network-health/exitmap/-/issues/64
+2026-02-24T08:23:14Z	1aeo	!34	opened: fix: DEBUG log_format - use logging.DEBUG constant and fix string concatenation	https://gitlab.torproject.org/tpo/network-health/exitmap/-/merge_requests/34
+2026-03-02T14:48:22Z	gk	!34	merged as is (fast-forward to 1676ec11)	https://gitlab.torproject.org/tpo/network-health/exitmap/-/merge_requests/34
+2026-03-02T14:51:48Z	gk	!34	"gk on sending a series [Q56]: ""I think filing an issue and then providing a branch with all the commits might be the smoothest way forward."""	https://gitlab.torproject.org/tpo/network-health/exitmap/-/merge_requests/34#note_3357597
+2026-03-02T15:55:29Z	juga	#64	"juga on the timeout from !33 [Q18]: ""i didn't have a well-founded reason, just to avoid that the get hangs forever if the thread that at adds data to the queue stops."""	https://gitlab.torproject.org/tpo/network-health/exitmap/-/issues/64#note_3357679
+2026-03-02T15:55:55Z	juga	!35	opened: chg: Catch queue empty exception and	https://gitlab.torproject.org/tpo/network-health/exitmap/-/merge_requests/35
+2026-03-02T16:16:38Z	gk	!35	merged (merge commit 9f978064)	https://gitlab.torproject.org/tpo/network-health/exitmap/-/merge_requests/35
+2026-03-02T16:16:39Z	gk	#64	closed (commit 992621a141d87130a69efaa6cb53d816d)	https://gitlab.torproject.org/tpo/network-health/exitmap/-/issues/64
+2026-03-03T07:12:55Z	1aeo	!36	opened: Fix three bugs: race condition, regex warning, and memory leak	https://gitlab.torproject.org/tpo/network-health/exitmap/-/merge_requests/36
+2026-03-03T16:04:30Z	gk	#28	closed (by hand)	https://gitlab.torproject.org/tpo/network-health/exitmap/-/issues/28
+2026-03-03T16:04:31Z	gk	#28	"gk closes #28 [Q57]: ""Haven't seen this (in a while), closing."""	https://gitlab.torproject.org/tpo/network-health/exitmap/-/issues/28#note_3359453
+2026-03-03T16:08:00Z	gk	#21	"gk [Q44]: ""Rare, but still happens."""	https://gitlab.torproject.org/tpo/network-health/exitmap/-/issues/21#note_3359458
+2026-03-04T05:58:09Z	1aeo	!40	opened: Replace DescriptorReader with stem.descriptor.parse_file()	https://gitlab.torproject.org/tpo/network-health/exitmap/-/merge_requests/40
+2026-03-04T08:18:26Z	gk	!40	merged (merge commit ba344768)	https://gitlab.torproject.org/tpo/network-health/exitmap/-/merge_requests/40
+2026-03-04T08:18:26Z	gk	#5	closed (commit f25fc004efa152a6b3567a5795f988b11)	https://gitlab.torproject.org/tpo/network-health/exitmap/-/issues/5
+2026-03-05T03:53:26Z	1aeo	!36	"1aeo's !36 description as edited on 2026-03-05 (opened 2026-03-03; corrected on #64 on 2026-12-02, Q20) [Q72]: ""`multiprocessing.Manager().Queue()` spawns a background `SyncManager` subprocess that is never shut down, leaking a process and `/tmp/pymp-*` directories on every scan."""	https://gitlab.torproject.org/tpo/network-health/exitmap/-/merge_requests/36
+2026-03-05T03:58:19Z	1aeo	#64	"1aeo, 2026-03-05: root cause claimed (corrected 2026-12-02, Q20) [Q19]: ""The underlying issue is that `Manager().Queue()` spawns a background `SyncManager` subprocess for no benefit in this use case"""	https://gitlab.torproject.org/tpo/network-health/exitmap/-/issues/64#note_3361341
+2026-03-05T05:27:45Z	1aeo	!41	opened: Fix five Python 3 compatibility bugs	https://gitlab.torproject.org/tpo/network-health/exitmap/-/merge_requests/41
+2026-03-05T07:08:19Z	1aeo	!34	"1aeo after gk's advice [Q65]: ""Going forward will open an issue for each merge request to have discussion there."""	https://gitlab.torproject.org/tpo/network-health/exitmap/-/merge_requests/34#note_3361426
+2026-03-09T09:22:25Z	gk	!36	"gk on !36 [Q21]: ""Very nice work, thanks!"""	https://gitlab.torproject.org/tpo/network-health/exitmap/-/merge_requests/36#note_3363335
+2026-03-09T09:47:51Z	gk	!36	"gk after testing !36 [Q22]: ""Those read/peek of closed file `stem` errors are new. I'll merge your branch as-is, thought, for now as it solves a bunch of things. I'll file a new ticket for some additional fixup we might need, so `stem` is happy again."""	https://gitlab.torproject.org/tpo/network-health/exitmap/-/merge_requests/36#note_3363353
+2026-03-09T09:47:51Z	gk	!36	"gk before the log excerpt [Q63]: ""@1aeo: I've been testing your patch for a while now."""	https://gitlab.torproject.org/tpo/network-health/exitmap/-/merge_requests/36#note_3363353
+2026-03-09T09:48:33Z	gk	!36	merged (merge commit 2eb2a1af)	https://gitlab.torproject.org/tpo/network-health/exitmap/-/merge_requests/36
+2026-03-09T09:48:38Z	gk	#21	closed by !36	https://gitlab.torproject.org/tpo/network-health/exitmap/-/issues/21
+2026-03-09T09:53:00Z	gk	#67	"gk opens #67 [Q23]: ""With !36 landed we now see a bunch of `Error while receiving a control message (SocketClosed)` messages after a scan ends successfully."""	https://gitlab.torproject.org/tpo/network-health/exitmap/-/issues/67
+2026-03-09T09:53:00Z	gk	#67	"opened: ""Error while receiving a control message (SocketClosed)"" messages from stem"	https://gitlab.torproject.org/tpo/network-health/exitmap/-/issues/67
+2026-03-09T09:57:44Z	gk	!41	merged (merge commit 343959c6)	https://gitlab.torproject.org/tpo/network-health/exitmap/-/merge_requests/41
+2026-03-09T10:04:24Z	gk	#21	reopened	https://gitlab.torproject.org/tpo/network-health/exitmap/-/issues/21
+2026-03-09T10:04:25Z	gk	#21	"gk reopens #21 after !36 closed it [Q61]: ""Let's monitor this a bit. I think I am still seeing at least ""Unknown circuit: None"" instances..."""	https://gitlab.torproject.org/tpo/network-health/exitmap/-/issues/21#note_3363381
+2026-03-10T04:52:27Z	1aeo	#67	"1aeo, 2026-03-10: option D analysis (corrected in stem#11, Q34) [Q24]: ""`_close()` joins the reader thread while holding `_send_lock`, but the reader doesn't need `_send_lock` to exit (the non-blocking acquire just fails and it re-raises)."""	https://gitlab.torproject.org/tpo/network-health/exitmap/-/issues/67#note_3364597
+2026-03-10T07:44:03Z	gk	#67	"gk picks the stem fix [Q25]: ""I think just C+D sounds good to me. We can then do a new bugfix stem release which we wanted to do anyway sooner than later. I wouldn't bother with A in addition to the ""right"" fix. Thanks!"""	https://gitlab.torproject.org/tpo/network-health/exitmap/-/issues/67#note_3364687
+2026-03-10T07:45:14Z	gk	#67	"gk on moving the listener removal [Q26]: ""And doing the ""Spearately"" part sounds like a good idea to me as well. Good thinking!"""	https://gitlab.torproject.org/tpo/network-health/exitmap/-/issues/67#note_3364688
+2026-03-10T14:38:37Z	1aeo	stem!4	opened: Fix SocketClosed log noise during close()	https://gitlab.torproject.org/tpo/network-health/stem/-/merge_requests/4
+2026-03-10T14:41:58Z	1aeo	!53	opened: Move event listener removal to start of shutdown (#67)	https://gitlab.torproject.org/tpo/network-health/exitmap/-/merge_requests/53
+2026-03-10T14:58:49Z	gk	!53	merged as is (fast-forward to 2227bd61)	https://gitlab.torproject.org/tpo/network-health/exitmap/-/merge_requests/53
+2026-03-10T15:16:21Z	gk	stem!4	"gk on licensing of an agent-written patch [Q27]: ""@1aeo: I assume your Cursor Agent buddy and its master are happy with the `stem` code we have being licensed under LGPLv3 and are providing the patch in this MR under the same or a compatible license, right?"""	https://gitlab.torproject.org/tpo/network-health/stem/-/merge_requests/4#note_3365110
+2026-03-11T02:52:08Z	1aeo	stem!5	opened: CI: Replace deprecated apt-key with gpg --dearmor	https://gitlab.torproject.org/tpo/network-health/stem/-/merge_requests/5
+2026-03-11T03:47:28Z	1aeo	stem!4	"1aeo's answer on licensing [Q64]: ""Yes, all good. Thanks for confirming!"""	https://gitlab.torproject.org/tpo/network-health/stem/-/merge_requests/4#note_3366055
+2026-03-11T05:37:53Z	1aeo	#21	"1aeo, 2026-03-11, on #21: no code path found for circuit None [Q73]: ""I can't find a code path where `circuit_id=None` reaches `_attach()` through normal operation."""	https://gitlab.torproject.org/tpo/network-health/exitmap/-/issues/21#note_3366142
+2026-03-11T05:58:04Z	1aeo	#68	opened: dnsresolution: Add unique-per-relay DNS queries to avoid cached results	https://gitlab.torproject.org/tpo/network-health/exitmap/-/issues/68
+2026-03-11T07:33:02Z	gk	stem!5	merged as is (fast-forward to c5b68fed)	https://gitlab.torproject.org/tpo/network-health/stem/-/merge_requests/5
+2026-03-11T07:47:02Z	gk	#21	"gk on the remaining messages [Q62]: ""I am not too worried about that. The last log line of that type I saw end of January."""	https://gitlab.torproject.org/tpo/network-health/exitmap/-/issues/21#note_3366215
+2026-03-11T07:53:14Z	gk	stem!5	"gk on the Tor nightly test hang [Q59]: ""If it's still a problem filing a new issue and addressing it there would be the preferred way to go."""	https://gitlab.torproject.org/tpo/network-health/stem/-/merge_requests/5#note_3366216
+2026-03-11T07:56:26Z	gk	stem!4	"gk approves stem!4 [Q28]: ""Looks good to me, thanks!"""	https://gitlab.torproject.org/tpo/network-health/stem/-/merge_requests/4#note_3366220
+2026-03-11T07:57:09Z	gk	stem!4	merged (merge commit 5ef6911f)	https://gitlab.torproject.org/tpo/network-health/stem/-/merge_requests/4
+2026-03-11T08:15:32Z	gk	#68	"gk, asked how to structure a change [Q71]: ""Not much apart from the usual guideline of making it as easy as possible for the reviewer to avoid overlooking mistakes etc. :smile: If it's a large change then split it up in smaller commits structured in a way that changes belonging together are contained in the same commits etc."""	https://gitlab.torproject.org/tpo/network-health/exitmap/-/issues/68#note_3366223
+2026-03-11T08:39:44Z	gk	#67	closed (by hand)	https://gitlab.torproject.org/tpo/network-health/exitmap/-/issues/67
+2026-03-11T08:39:45Z	gk	#67	"gk closes #67 [Q58]: ""I think we are done here, thanks @1aeo. Closing."""	https://gitlab.torproject.org/tpo/network-health/exitmap/-/issues/67#note_3366234
+2026-03-23T17:56:17Z	juga	!55	opened: Draft: chg: Warn on connection reset error	https://gitlab.torproject.org/tpo/network-health/exitmap/-/merge_requests/55
+2026-03-24T08:33:46Z	gk	#68	closed (commit 2bc6e52de433276a6e888186dfa98c7c4)	https://gitlab.torproject.org/tpo/network-health/exitmap/-/issues/68
+2026-03-24T16:22:10Z	juga	!57	opened: chg: Warn on connection reset error	https://gitlab.torproject.org/tpo/network-health/exitmap/-/merge_requests/57
+2026-03-25T08:22:55Z	gk	!57	merged (merge commit 7c59742a)	https://gitlab.torproject.org/tpo/network-health/exitmap/-/merge_requests/57
+2026-03-25T08:23:20Z	gk	!55	closed	https://gitlab.torproject.org/tpo/network-health/exitmap/-/merge_requests/55
+2026-06-25T09:29:56Z	juga	!60	opened: Avoid logging error on acceptable exceptions	https://gitlab.torproject.org/tpo/network-health/exitmap/-/merge_requests/60
+2026-06-25T14:29:54Z	gk	!60	"gk on !60 [Q29]: ""No strong opinion. I applied the patch to prod and we'll see tomorrow or so whether we hit any snags..."""	https://gitlab.torproject.org/tpo/network-health/exitmap/-/merge_requests/60#note_3430611
+2026-07-02T12:11:44Z	anonticket	stem#7	opened: stem tests fail with python 3.14	https://gitlab.torproject.org/tpo/network-health/stem/-/issues/7
+2026-07-12T19:00:55Z	DocB	stem!7	opened: correct tests	https://gitlab.torproject.org/tpo/network-health/stem/-/merge_requests/7
+2026-07-15T15:30:27Z	juga	stem!7	"juga on Python 3.14 [Q40]: ""So far, we're only maintaining bugfixes, so it could take some time to fix test for Python 3.14 while 3.13 is supported."""	https://gitlab.torproject.org/tpo/network-health/stem/-/merge_requests/7#note_3435509
+2026-07-15T15:30:36Z	juga	stem!7	merged (merge commit cb31f100)	https://gitlab.torproject.org/tpo/network-health/stem/-/merge_requests/7
+2026-08-05T07:22:06Z	gk	stem#7	"gk closes stem#7 after stem!7 [Q66]: ""This got resolved by !7 it seems, closing. Please re-open if I missed anything."""	https://gitlab.torproject.org/tpo/network-health/stem/-/issues/7#note_3446105
+2026-08-05T13:45:18Z	gk	!60	"gk before merging !60 [Q30]: ""Nothing hit it seems, good."""	https://gitlab.torproject.org/tpo/network-health/exitmap/-/merge_requests/60#note_3446232
+2026-08-05T13:58:34Z	gk	!60	merged (merge commit d02f9230)	https://gitlab.torproject.org/tpo/network-health/exitmap/-/merge_requests/60
+2026-08-05T13:58:36Z		exitmap main d02f9230	CI pipeline 409987 on main: success	https://gitlab.torproject.org/tpo/network-health/exitmap/-/pipelines/409987
+2026-08-24T10:18:51Z	juga	stem#7	"juga reopens the question [Q42]: ""!7 fixed some tests, but if i'm not mistaken they're still failing for any versions greater than 3.12"""	https://gitlab.torproject.org/tpo/network-health/stem/-/issues/7#note_3454171
+2026-08-24T10:38:28Z	gk	stem#7	reopened	https://gitlab.torproject.org/tpo/network-health/stem/-/issues/7
+2026-08-24T10:38:29Z	gk	stem#7	"gk reopens stem#7 [Q67]: ""I see, let's re-open this ticket then."""	https://gitlab.torproject.org/tpo/network-health/stem/-/issues/7#note_3454194
+2026-11-25T09:59:48Z	DocB	stem!7	"DocB on Python 3.15 in openSUSE Tumbleweed [Q41]: ""Just FYI: openSUSE project plans to switch to python 3.15 as default interpreter in Tumbleweed (the rolling release) before xmas 2026"""	https://gitlab.torproject.org/tpo/network-health/stem/-/merge_requests/7#note_3502796
+2026-11-26T19:03:28Z	1aeo	#21	"1aeo, 2026-11-26 check-in on #21 [Q45]: ""our last `Unknown circuit ""None""` (and `Unknown stream ""None""`) was on `2026-01-29` right before !33 and !36 landed"""	https://gitlab.torproject.org/tpo/network-health/exitmap/-/issues/21#note_3504112
+2026-11-26T19:35:27Z	gk	#21	"gk closes #21 [Q46]: ""Yeah, I think we are good here. Thanks for getting back to us. Closing."""	https://gitlab.torproject.org/tpo/network-health/exitmap/-/issues/21#note_3504152
+2026-11-26T19:35:29Z	gk	#21	closed (by hand)	https://gitlab.torproject.org/tpo/network-health/exitmap/-/issues/21
+2026-11-28T04:38:08Z	1aeo	stem#11	"1aeo's stem#11 [Q34]: ""I think this is the hang of tpo/network-health/exitmap#61."""	https://gitlab.torproject.org/tpo/network-health/stem/-/issues/11
+2026-11-28T04:38:08Z	1aeo	stem#11	opened: Controller deadlocks when tor disconnects while an event listener uses it	https://gitlab.torproject.org/tpo/network-health/stem/-/issues/11
+2026-11-28T04:43:48Z	1aeo	stem!11	"1aeo's stem!11: stem fix alone [Q36]: ""exitmap against an emulated tor that dies at 17 different moments: on `maint`, upstream exitmap hangs in 11 of them. With this change it hangs in one, in a wait of its own that involves no stem call."""	https://gitlab.torproject.org/tpo/network-health/stem/-/merge_requests/11
+2026-11-28T04:43:48Z	1aeo	stem!11	opened: Fix reader thread deadlock when tor disconnects	https://gitlab.torproject.org/tpo/network-health/stem/-/merge_requests/11
+2026-11-28T08:02:35Z	1aeo	#69	opened: bin/exitmap exits with status 0 after errors	https://gitlab.torproject.org/tpo/network-health/exitmap/-/issues/69
+2026-11-28T08:06:25Z	1aeo	!61	opened: Preserve non-zero exit status and exceptions in bin/exitmap	https://gitlab.torproject.org/tpo/network-health/exitmap/-/merge_requests/61
+2026-11-28T15:57:29Z	1aeo	#70	"1aeo's #70: emulator counts [Q35]: ""Of its 17 moments at which Tor dies, current `main` hangs in 11."""	https://gitlab.torproject.org/tpo/network-health/exitmap/-/issues/70
+2026-11-28T15:57:29Z	1aeo	#70	opened: exitmap hangs or keeps creating circuits after the controller died	https://gitlab.torproject.org/tpo/network-health/exitmap/-/issues/70
+2026-11-28T15:57:40Z	1aeo	#71	"1aeo's #71 [Q37]: ""Against a control-port emulator, at 5 of 17 moments at which Tor dies, exitmap with the change for #70 alone still hung in this thread; with both changes it exited at these 5 as well."""	https://gitlab.torproject.org/tpo/network-health/exitmap/-/issues/71
+2026-11-28T15:57:40Z	1aeo	#71	opened: shutdown() can wait forever for the thread reading from the IPC queue	https://gitlab.torproject.org/tpo/network-health/exitmap/-/issues/71
+2026-11-28T16:00:58Z	1aeo	!62	opened: Terminate scan early when Tor controller disconnects	https://gitlab.torproject.org/tpo/network-health/exitmap/-/merge_requests/62
+2026-11-28T16:01:09Z	1aeo	!63	opened: Bound queue-reader shutdown in EventHandler	https://gitlab.torproject.org/tpo/network-health/exitmap/-/merge_requests/63
+2026-11-28T18:47:01Z	1aeo	#72	opened: An empty --exit-file makes exitmap scan all exit relays	https://gitlab.torproject.org/tpo/network-health/exitmap/-/issues/72
+2026-11-28T18:47:03Z	1aeo	#73	opened: -e/--exit and -E/--exit-file do not accept lowercase fingerprints	https://gitlab.torproject.org/tpo/network-health/exitmap/-/issues/73
+2026-11-28T18:47:04Z	1aeo	#74	opened: Boolean options in the config file are always true	https://gitlab.torproject.org/tpo/network-health/exitmap/-/issues/74
+2026-11-28T18:51:05Z	1aeo	!64	opened: Do not scan all exit relays if the exit file is empty	https://gitlab.torproject.org/tpo/network-health/exitmap/-/merge_requests/64
+2026-11-28T18:51:05Z	1aeo	!65	opened: Accept lowercase fingerprints for -e/--exit and -E/--exit-file	https://gitlab.torproject.org/tpo/network-health/exitmap/-/merge_requests/65
+2026-11-28T18:51:06Z	1aeo	!66	opened: Parse boolean options from exitmaprc as booleans	https://gitlab.torproject.org/tpo/network-health/exitmap/-/merge_requests/66
+2026-11-30T08:09:01Z	gk	!61	gk requests own review (assigned to 1aeo)	https://gitlab.torproject.org/tpo/network-health/exitmap/-/merge_requests/61
+2026-11-30T08:09:09Z	gk	!62	gk requests own review (assigned to 1aeo)	https://gitlab.torproject.org/tpo/network-health/exitmap/-/merge_requests/62
+2026-11-30T08:09:18Z	gk	!63	gk requests own review (assigned to 1aeo)	https://gitlab.torproject.org/tpo/network-health/exitmap/-/merge_requests/63
+2026-11-30T08:09:25Z	gk	!64	gk requests own review (assigned to 1aeo)	https://gitlab.torproject.org/tpo/network-health/exitmap/-/merge_requests/64
+2026-11-30T08:09:33Z	gk	!65	gk requests own review (assigned to 1aeo)	https://gitlab.torproject.org/tpo/network-health/exitmap/-/merge_requests/65
+2026-11-30T08:09:41Z	gk	!66	gk requests own review (assigned to 1aeo)	https://gitlab.torproject.org/tpo/network-health/exitmap/-/merge_requests/66
+2026-11-30T08:10:49Z	gk	stem!11	gk requests own review (assigned to 1aeo)	https://gitlab.torproject.org/tpo/network-health/stem/-/merge_requests/11
+2026-12-01T16:41:45Z		exitmap main 6e6e3e24	CI pipeline 436751 on main: success	https://gitlab.torproject.org/tpo/network-health/exitmap/-/pipelines/436751
+2026-12-01T16:41:45Z	gk	!61	merged (merge commit 6e6e3e24)	https://gitlab.torproject.org/tpo/network-health/exitmap/-/merge_requests/61
+2026-12-01T16:41:45Z	gk	#69	closed (commit cb56066c77d349f1811a794bad69e1925)	https://gitlab.torproject.org/tpo/network-health/exitmap/-/issues/69
+2026-12-01T16:43:09Z	gk	!61	"gk after merging !61 [Q31]: ""FWIW: Thanks for the tests in this MR and the other ones, much appreciated!"""	https://gitlab.torproject.org/tpo/network-health/exitmap/-/merge_requests/61#note_3506164
+2026-12-01T20:33:56Z	1aeo	!62	branch rebased onto 6e6e3e24 (system note 'added 3 commits')	https://gitlab.torproject.org/tpo/network-health/exitmap/-/merge_requests/62
+2026-12-02T07:47:00Z	1aeo	#64	"1aeo, 2026-12-02: public correction [Q20]: ""A correction to my comment above and to the description of my !36 (queue and shutdown): the `Manager().Queue()` did not cause this issue."""	https://gitlab.torproject.org/tpo/network-health/exitmap/-/issues/64#note_3506547
+2026-12-02T07:50:53Z	1aeo	!62	"1aeo's context note for gk [Q32]: ""In an emulation of your steps from #61 (stuck DNS scans), exitmap exits after !33 (dead-controller check) and !35 (removed queue timeout), but hangs again from my !36 (queue and shutdown) on, in `remove_event_listener()`."""	https://gitlab.torproject.org/tpo/network-health/exitmap/-/merge_requests/62#note_3506551
+2026-12-02T08:24:40Z	gk	stem#12	"gk opens stem#12 [Q68]: ""It seems `stem` has a memory leak that is bothering folks."""	https://gitlab.torproject.org/tpo/network-health/stem/-/issues/12
+2026-12-02T08:24:40Z	gk	stem#12	opened: get_info memory leak	https://gitlab.torproject.org/tpo/network-health/stem/-/issues/12
+2026-12-02T11:42:21Z	gk	stem#11	"gk answers 1aeo's offer to file the four 'Known' problems [Q33]: ""Please do, thanks!"""	https://gitlab.torproject.org/tpo/network-health/stem/-/issues/11#note_3506656
+2026-12-02T12:10:29Z	gk	stem!11	merged (merge commit 8d9a1241)	https://gitlab.torproject.org/tpo/network-health/stem/-/merge_requests/11
+2026-12-02T12:10:29Z	gk	stem#11	closed (commit afb81f63f6f0593e28e028d35f986b084)	https://gitlab.torproject.org/tpo/network-health/stem/-/issues/11
+2026-12-02T12:51:06Z	gk	!62	merged (merge commit f817b30d)	https://gitlab.torproject.org/tpo/network-health/exitmap/-/merge_requests/62
+2026-12-02T12:51:07Z		exitmap main f817b30d	CI pipeline 437022 on main: success	https://gitlab.torproject.org/tpo/network-health/exitmap/-/pipelines/437022
+2026-12-02T12:51:07Z	gk	#70	closed (commit 431093ac3240485ba2b9e338efcf0636d)	https://gitlab.torproject.org/tpo/network-health/exitmap/-/issues/70
+2026-12-02T13:02:03Z	gk	!63	merged (merge commit 2ac29b2e)	https://gitlab.torproject.org/tpo/network-health/exitmap/-/merge_requests/63
+2026-12-02T13:02:04Z		exitmap main 2ac29b2e	CI pipeline 437023 on main: success	https://gitlab.torproject.org/tpo/network-health/exitmap/-/pipelines/437023
+2026-12-02T13:02:04Z	gk	#71	closed (commit 54ab27eb8c409a9151bdac9c56b3b2310)	https://gitlab.torproject.org/tpo/network-health/exitmap/-/issues/71
+2026-12-02T13:23:49Z		exitmap main 1949db72	CI pipeline 437031 on main: success	https://gitlab.torproject.org/tpo/network-health/exitmap/-/pipelines/437031
+2026-12-02T13:23:49Z	gk	!64	merged (merge commit 1949db72)	https://gitlab.torproject.org/tpo/network-health/exitmap/-/merge_requests/64
+2026-12-02T13:23:50Z	gk	#72	closed (commit ed01ff0d05fb2253b348c2bd8a9990b99)	https://gitlab.torproject.org/tpo/network-health/exitmap/-/issues/72
+2026-12-02T13:29:34Z	gk	!65	merged (merge commit aef8de47)	https://gitlab.torproject.org/tpo/network-health/exitmap/-/merge_requests/65
+2026-12-02T13:29:34Z	gk	#73	closed (commit b4164b29fc9558f36967fa15b8b648206)	https://gitlab.torproject.org/tpo/network-health/exitmap/-/issues/73
+2026-12-02T13:29:35Z		exitmap main aef8de47	CI pipeline 437033 on main: success	https://gitlab.torproject.org/tpo/network-health/exitmap/-/pipelines/437033
+2026-12-02T13:40:30Z	gk	!66	merged (merge commit 477f2da5)	https://gitlab.torproject.org/tpo/network-health/exitmap/-/merge_requests/66
+2026-12-02T13:40:30Z	gk	#74	closed (commit d027bebba8afc4d8fd275d9aeeb743017)	https://gitlab.torproject.org/tpo/network-health/exitmap/-/issues/74
+2026-12-02T13:40:31Z		exitmap main 477f2da5	CI pipeline 437040 on main: success	https://gitlab.torproject.org/tpo/network-health/exitmap/-/pipelines/437040
+2026-12-02T14:26:17Z	juga	stem#12	"juga on the get_info leak PR [Q43]: ""Let's try it before the year ends"""	https://gitlab.torproject.org/tpo/network-health/stem/-/issues/12#note_3506863

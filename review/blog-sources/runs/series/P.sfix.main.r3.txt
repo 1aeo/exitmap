@@ -1,0 +1,40 @@
+exitmap: <work>/plan/work-fix/trees/P
+stem:    1.8.3 in <work>/stem/final/stem
+python:  3.13.18, <work>/venv/bin/python
+files:   <work>/plan/work-fix/runs/emu/k-P.sfix.main.r3
+H_die_in_getinfo            exit 1 after  2.1s         probes=0
+H2_die_in_getinfo_wait      exit 1 after  1.4s         probes=0
+H3_getinfo_prompt_iter      exit 1 after  0.9s         probes=0
+AT_evt_prompt_wait          exit 1 after  0.8s         probes=0
+AT_evt_prompt_iter          exit 1 after  0.9s         probes=0
+AT_evt_hang_qr_blocked      exit 1 after  2.8s         probes=0
+H4_getinfo_hang_qr_blocked  exit 1 after  2.7s         probes=1
+CC_qr_prompt                exit 1 after  0.9s         probes=1
+GC_qr_prompt                exit 1 after  0.8s         probes=1
+AT_qr_prompt                exit 1 after  0.9s         probes=0
+CC_qr_hang_evt_blocked      exit 1 after  1.8s         probes=2
+GC_qr_hang_evt_blocked      exit 1 after  1.8s         probes=2
+AT_qr_hang_evt_blocked      exit 1 after  2.0s         probes=0
+F_die_creating              exit 1 after  2.3s         probes=3
+G_die_idle                  exit 1 after  4.6s         probes=3
+J_die_modules_running       exit 1 after  2.1s         probes=1
+Q_die_at_end                exit 1 after  2.2s         probes=5
+N_fakemod                   exit 0 after  2.3s         probes=5
+N_sockmod                   exit 0 after  1.9s         probes=5
+N_sockmod_late              exit 0 after  2.1s         probes=5
+N_failed                    exit 0 after  3.7s         probes=8
+N_two_modules               exit 0 after  7.3s         probes=17
+N_three_modules             exit 0 after  4.8s         probes=14
+N_nodesc                    exit 0 after  3.8s         probes=7
+N_reject                    exit 0 after  3.8s         probes=8
+N_zero_exits                exit 0 after  0.3s         probes=0
+N_one_exit                  exit 0 after  1.7s         probes=2
+N_firsthop                  exit 1 after  0.3s         probes=0
+N_exitfile                  exit 1 after  0.3s         probes=0
+N_setupexc                  exit 1 after  0.4s         probes=0
+      traceback:           RuntimeError: setup failed
+N_badmodule                 exit 1 after  2.3s         probes=5
+X_gap_sockmod               exit 0 after 28.7s         probes=5
+X_one_exit_one_module       exit 0 after  1.0s         probes=1
+X_one_exit_slow             exit 0 after  6.5s         probes=1
+summary: 34 scenarios, 34 exits, 0 hangs

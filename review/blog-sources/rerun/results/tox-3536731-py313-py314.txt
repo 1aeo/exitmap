@@ -1,0 +1,11 @@
+# tox on a git archive of phase1-upstream 3536731, 2026-12-02 (UTC), Ubuntu 24.04.5, tox 4.67.19 in a Python 3.13.18 venv
+# command: tox --workdir ../toxwork3536 -e py313,py314,flake8   (run in the extracted tree)
+py313: commands[0]> python -m pytest .
+======================== 71 passed, 1 warning in 33.08s ========================
+py314: commands[0]> python -m pytest .
+======================== 71 passed, 1 warning in 20.26s ========================
+flake8: commands[0]> flake8 .
+  py313: OK (39.05=setup[5.25]+cmd[33.80] seconds)
+  py314: OK (24.25=setup[3.10]+cmd[21.16] seconds)
+  flake8: OK (1.10=setup[0.85]+cmd[0.25] seconds)
+  congratulations :) (64.42 seconds)

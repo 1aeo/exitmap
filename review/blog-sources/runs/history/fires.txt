@@ -1,0 +1,295 @@
+Which of the 17 @death moments make the fake Tor die, tree by tree
+
+Made on 2026-12-02 between 21:44 and 22:05 UTC on Linux (Ubuntu 24.04.5,
+4 CPUs, load below 0.2), Python 3.13.18, stem 1.8.2 from PyPI (one run with
+stem maint 8d9a1241), the published emulator (review/exitmap/emulator/ at
+f79dfaf, unchanged), --jobs 2, one run per tree, one tree at a time, with
+--keep so that every scenario's faketor.log was kept. This file is a
+summary of those eleven runs, not the output of one call; <work> stands
+for the scratch folder.
+
+The fake Tor exits on purpose only in die(), which logs "dying as
+requested". A scenario's trigger is a timer after the n-th EXTENDCIRCUIT
+("die"), the n-th command that starts with a given text ("hang"), or the
+SETEVENTS that switches CIRC events off ("die_on_unlisten"). If exitmap
+never sends that request, the fake Tor goes on until exitmap closes the
+control connection, and its log ends with "control connection closed,
+exiting": the moment cannot occur on that tree.
+
+Commands (in the rerun folder of RERUN.md section 2, venv active, a
+worktree wt-<commit> per tree):
+
+  python3 $EMU --exitmap wt-<commit> --jobs 2 --keep k.<commit> @death
+  python3 $EMU --exitmap wt-477f2da5 --jobs 2 --stem stem --keep k.477f2da5.s8d9a @death
+  tail -n 1 k.<commit>/*/faketor.log
+
+Each run's header:
+  3c23d89.s182     exitmap: <work>/wt-3c23d89 | stem:    1.8.2 in <work>/venv/lib/python3.13/site-packages/stem | python:  3.13.18, <work>/venv/bin/python3
+  629df73.s182     exitmap: <work>/wt-629df73 | stem:    1.8.2 in <work>/venv/lib/python3.13/site-packages/stem | python:  3.13.18, <work>/venv/bin/python3
+  992621a.s182     exitmap: <work>/wt-992621a | stem:    1.8.2 in <work>/venv/lib/python3.13/site-packages/stem | python:  3.13.18, <work>/venv/bin/python3
+  2eb2a1a.s182     exitmap: <work>/wt-2eb2a1a | stem:    1.8.2 in <work>/venv/lib/python3.13/site-packages/stem | python:  3.13.18, <work>/venv/bin/python3
+  2227bd6.s182     exitmap: <work>/wt-2227bd6 | stem:    1.8.2 in <work>/venv/lib/python3.13/site-packages/stem | python:  3.13.18, <work>/venv/bin/python3
+  d02f923.s182     exitmap: <work>/wt-d02f923 | stem:    1.8.2 in <work>/venv/lib/python3.13/site-packages/stem | python:  3.13.18, <work>/venv/bin/python3
+  6e6e3e24.s182    exitmap: <work>/wt-6e6e3e24 | stem:    1.8.2 in <work>/venv/lib/python3.13/site-packages/stem | python:  3.13.18, <work>/venv/bin/python3
+  f817b30d.s182    exitmap: <work>/wt-f817b30d | stem:    1.8.2 in <work>/venv/lib/python3.13/site-packages/stem | python:  3.13.18, <work>/venv/bin/python3
+  477f2da5.s182    exitmap: <work>/wt-477f2da5 | stem:    1.8.2 in <work>/venv/lib/python3.13/site-packages/stem | python:  3.13.18, <work>/venv/bin/python3
+  477f2da5.s8d9a   exitmap: <work>/wt-477f2da5 | stem:    1.8.3 in <work>/stem/stem | python:  3.13.18, <work>/venv/bin/python3
+  3536731.s182     exitmap: <work>/wt-3536731 | stem:    1.8.2 in <work>/venv/lib/python3.13/site-packages/stem | python:  3.13.18, <work>/venv/bin/python3
+
+Table: "died" = the log has "dying as requested"; "NO DEATH" = the log
+ends with "control connection closed, exiting". In brackets: the run's
+result (HANG, or eN = exit status N, and the time).
+
+3c23d89:
+  H_die_in_getinfo            died      (HANG)
+  H2_die_in_getinfo_wait      died      (HANG)
+  H3_getinfo_prompt_iter      died      (HANG)
+  AT_evt_prompt_wait          died      (HANG)
+  AT_evt_prompt_iter          died      (HANG)
+  AT_evt_hang_qr_blocked      died      (HANG)
+  H4_getinfo_hang_qr_blocked  died      (HANG)
+  CC_qr_prompt                died      (e0 0.8s)
+  GC_qr_prompt                NO DEATH  (e0 0.9s)
+  AT_qr_prompt                died      (e0 0.9s)
+  CC_qr_hang_evt_blocked      died      (HANG)
+  GC_qr_hang_evt_blocked      NO DEATH  (e0 1.1s)
+  AT_qr_hang_evt_blocked      died      (HANG)
+  F_die_creating              died      (HANG)
+  G_die_idle                  died      (HANG)
+  J_die_modules_running       died      (e0 3.2s)
+  Q_die_at_end                NO DEATH  (e0 2.2s)
+  moments that can occur: 14; hangs: 11 of 14
+  run.py: summary: 17 scenarios, 6 exits, 11 hangs (H_die_in_getinfo, H2_die_in_getinfo_wait, H3_getinfo_prompt_iter, AT_evt_prompt_wait, AT_evt_prompt_iter, AT_evt_hang_qr_blocked, H4_getinfo_hang_qr_blocked, CC_qr_hang_evt_blocked, AT_qr_hang_evt_blocked, F_die_creating, G_die_idle)
+
+629df73:
+  H_die_in_getinfo            died      (HANG)
+  H2_die_in_getinfo_wait      died      (e0 5.3s)
+  H3_getinfo_prompt_iter      died      (HANG)
+  AT_evt_prompt_wait          died      (e0 0.7s)
+  AT_evt_prompt_iter          died      (HANG)
+  AT_evt_hang_qr_blocked      died      (HANG)
+  H4_getinfo_hang_qr_blocked  died      (HANG)
+  CC_qr_prompt                died      (e0 0.8s)
+  GC_qr_prompt                died      (e0 0.8s)
+  AT_qr_prompt                died      (e0 0.9s)
+  CC_qr_hang_evt_blocked      died      (HANG)
+  GC_qr_hang_evt_blocked      died      (HANG)
+  AT_qr_hang_evt_blocked      died      (HANG)
+  F_die_creating              died      (e0 9.4s)
+  G_die_idle                  died      (e0 8.5s)
+  J_die_modules_running       died      (e0 2.8s)
+  Q_die_at_end                NO DEATH  (e0 2.3s)
+  moments that can occur: 16; hangs: 8 of 16
+  run.py: summary: 17 scenarios, 9 exits, 8 hangs (H_die_in_getinfo, H3_getinfo_prompt_iter, AT_evt_prompt_iter, AT_evt_hang_qr_blocked, H4_getinfo_hang_qr_blocked, CC_qr_hang_evt_blocked, GC_qr_hang_evt_blocked, AT_qr_hang_evt_blocked)
+
+992621a:
+  H_die_in_getinfo            died      (HANG)
+  H2_die_in_getinfo_wait      died      (HANG)
+  H3_getinfo_prompt_iter      died      (HANG)
+  AT_evt_prompt_wait          died      (e0 0.8s)
+  AT_evt_prompt_iter          died      (HANG)
+  AT_evt_hang_qr_blocked      died      (HANG)
+  H4_getinfo_hang_qr_blocked  died      (HANG)
+  CC_qr_prompt                died      (e0 0.9s)
+  GC_qr_prompt                died      (e0 0.8s)
+  AT_qr_prompt                died      (e0 0.9s)
+  CC_qr_hang_evt_blocked      died      (HANG)
+  GC_qr_hang_evt_blocked      died      (HANG)
+  AT_qr_hang_evt_blocked      died      (HANG)
+  F_die_creating              died      (e0 9.5s)
+  G_die_idle                  died      (HANG)
+  J_die_modules_running       died      (e0 2.8s)
+  Q_die_at_end                NO DEATH  (e0 2.2s)
+  moments that can occur: 16; hangs: 10 of 16
+  run.py: summary: 17 scenarios, 7 exits, 10 hangs (H_die_in_getinfo, H2_die_in_getinfo_wait, H3_getinfo_prompt_iter, AT_evt_prompt_iter, AT_evt_hang_qr_blocked, H4_getinfo_hang_qr_blocked, CC_qr_hang_evt_blocked, GC_qr_hang_evt_blocked, AT_qr_hang_evt_blocked, G_die_idle)
+
+2eb2a1a:
+  H_die_in_getinfo            died      (HANG)
+  H2_die_in_getinfo_wait      died      (HANG)
+  H3_getinfo_prompt_iter      died      (HANG)
+  AT_evt_prompt_wait          died      (HANG)
+  AT_evt_prompt_iter          died      (HANG)
+  AT_evt_hang_qr_blocked      died      (HANG)
+  H4_getinfo_hang_qr_blocked  died      (HANG)
+  CC_qr_prompt                died      (e0 0.8s)
+  GC_qr_prompt                died      (e0 0.8s)
+  AT_qr_prompt                died      (e0 0.9s)
+  CC_qr_hang_evt_blocked      died      (HANG)
+  GC_qr_hang_evt_blocked      died      (HANG)
+  AT_qr_hang_evt_blocked      died      (HANG)
+  F_die_creating              died      (e0 9.4s)
+  G_die_idle                  died      (HANG)
+  J_die_modules_running       died      (e0 3.3s)
+  Q_die_at_end                died      (e0 2.2s)
+  moments that can occur: 17; hangs: 11 of 17
+  run.py: summary: 17 scenarios, 6 exits, 11 hangs (H_die_in_getinfo, H2_die_in_getinfo_wait, H3_getinfo_prompt_iter, AT_evt_prompt_wait, AT_evt_prompt_iter, AT_evt_hang_qr_blocked, H4_getinfo_hang_qr_blocked, CC_qr_hang_evt_blocked, GC_qr_hang_evt_blocked, AT_qr_hang_evt_blocked, G_die_idle)
+
+2227bd6:
+  H_die_in_getinfo            died      (HANG)
+  H2_die_in_getinfo_wait      died      (HANG)
+  H3_getinfo_prompt_iter      died      (HANG)
+  AT_evt_prompt_wait          died      (HANG)
+  AT_evt_prompt_iter          died      (HANG)
+  AT_evt_hang_qr_blocked      died      (HANG)
+  H4_getinfo_hang_qr_blocked  died      (HANG)
+  CC_qr_prompt                died      (e0 0.9s)
+  GC_qr_prompt                died      (e0 0.8s)
+  AT_qr_prompt                died      (e0 0.9s)
+  CC_qr_hang_evt_blocked      died      (HANG)
+  GC_qr_hang_evt_blocked      died      (HANG)
+  AT_qr_hang_evt_blocked      died      (HANG)
+  F_die_creating              died      (e0 9.3s)
+  G_die_idle                  died      (HANG)
+  J_die_modules_running       died      (e0 3.3s)
+  Q_die_at_end                died      (e0 2.3s)
+  moments that can occur: 17; hangs: 11 of 17
+  run.py: summary: 17 scenarios, 6 exits, 11 hangs (H_die_in_getinfo, H2_die_in_getinfo_wait, H3_getinfo_prompt_iter, AT_evt_prompt_wait, AT_evt_prompt_iter, AT_evt_hang_qr_blocked, H4_getinfo_hang_qr_blocked, CC_qr_hang_evt_blocked, GC_qr_hang_evt_blocked, AT_qr_hang_evt_blocked, G_die_idle)
+
+d02f923:
+  H_die_in_getinfo            died      (HANG)
+  H2_die_in_getinfo_wait      died      (HANG)
+  H3_getinfo_prompt_iter      died      (HANG)
+  AT_evt_prompt_wait          died      (HANG)
+  AT_evt_prompt_iter          died      (HANG)
+  AT_evt_hang_qr_blocked      died      (HANG)
+  H4_getinfo_hang_qr_blocked  died      (HANG)
+  CC_qr_prompt                died      (e0 0.9s)
+  GC_qr_prompt                died      (e0 0.9s)
+  AT_qr_prompt                died      (e0 1.0s)
+  CC_qr_hang_evt_blocked      died      (HANG)
+  GC_qr_hang_evt_blocked      died      (HANG)
+  AT_qr_hang_evt_blocked      died      (HANG)
+  F_die_creating              died      (e0 9.4s)
+  G_die_idle                  died      (HANG)
+  J_die_modules_running       died      (e0 3.3s)
+  Q_die_at_end                died      (e0 2.2s)
+  moments that can occur: 17; hangs: 11 of 17
+  run.py: summary: 17 scenarios, 6 exits, 11 hangs (H_die_in_getinfo, H2_die_in_getinfo_wait, H3_getinfo_prompt_iter, AT_evt_prompt_wait, AT_evt_prompt_iter, AT_evt_hang_qr_blocked, H4_getinfo_hang_qr_blocked, CC_qr_hang_evt_blocked, GC_qr_hang_evt_blocked, AT_qr_hang_evt_blocked, G_die_idle)
+
+6e6e3e24:
+  H_die_in_getinfo            died      (HANG)
+  H2_die_in_getinfo_wait      died      (HANG)
+  H3_getinfo_prompt_iter      died      (HANG)
+  AT_evt_prompt_wait          died      (HANG)
+  AT_evt_prompt_iter          died      (HANG)
+  AT_evt_hang_qr_blocked      died      (HANG)
+  H4_getinfo_hang_qr_blocked  died      (HANG)
+  CC_qr_prompt                died      (e0 0.8s)
+  GC_qr_prompt                died      (e0 0.8s)
+  AT_qr_prompt                died      (e0 0.9s)
+  CC_qr_hang_evt_blocked      died      (HANG)
+  GC_qr_hang_evt_blocked      died      (HANG)
+  AT_qr_hang_evt_blocked      died      (HANG)
+  F_die_creating              died      (e0 9.3s)
+  G_die_idle                  died      (HANG)
+  J_die_modules_running       died      (e0 3.3s)
+  Q_die_at_end                died      (e0 2.2s)
+  moments that can occur: 17; hangs: 11 of 17
+  run.py: summary: 17 scenarios, 6 exits, 11 hangs (H_die_in_getinfo, H2_die_in_getinfo_wait, H3_getinfo_prompt_iter, AT_evt_prompt_wait, AT_evt_prompt_iter, AT_evt_hang_qr_blocked, H4_getinfo_hang_qr_blocked, CC_qr_hang_evt_blocked, GC_qr_hang_evt_blocked, AT_qr_hang_evt_blocked, G_die_idle)
+
+f817b30d:
+  H_die_in_getinfo            died      (HANG)
+  H2_die_in_getinfo_wait      died      (e1 1.9s)
+  H3_getinfo_prompt_iter      died      (e1 0.8s)
+  AT_evt_prompt_wait          died      (e1 0.7s)
+  AT_evt_prompt_iter          died      (e1 0.8s)
+  AT_evt_hang_qr_blocked      died      (HANG)
+  H4_getinfo_hang_qr_blocked  died      (HANG)
+  CC_qr_prompt                died      (e1 0.8s)
+  GC_qr_prompt                died      (e1 0.8s)
+  AT_qr_prompt                died      (e1 1.0s)
+  CC_qr_hang_evt_blocked      died      (HANG)
+  GC_qr_hang_evt_blocked      died      (HANG)
+  AT_qr_hang_evt_blocked      died      (HANG)
+  F_die_creating              died      (e1 2.3s)
+  G_die_idle                  died      (e1 3.5s)
+  J_die_modules_running       died      (e1 2.0s)
+  Q_die_at_end                died      (e1 2.2s)
+  moments that can occur: 17; hangs: 6 of 17
+  run.py: summary: 17 scenarios, 11 exits, 6 hangs (H_die_in_getinfo, AT_evt_hang_qr_blocked, H4_getinfo_hang_qr_blocked, CC_qr_hang_evt_blocked, GC_qr_hang_evt_blocked, AT_qr_hang_evt_blocked)
+
+477f2da5:
+  H_die_in_getinfo            died      (HANG)
+  H2_die_in_getinfo_wait      died      (e1 1.4s)
+  H3_getinfo_prompt_iter      died      (e1 0.8s)
+  AT_evt_prompt_wait          died      (e1 0.8s)
+  AT_evt_prompt_iter          died      (e1 0.8s)
+  AT_evt_hang_qr_blocked      died      (e1 7.4s)
+  H4_getinfo_hang_qr_blocked  died      (e1 7.5s)
+  CC_qr_prompt                died      (e1 0.8s)
+  GC_qr_prompt                died      (e1 0.8s)
+  AT_qr_prompt                died      (e1 1.0s)
+  CC_qr_hang_evt_blocked      died      (e1 7.5s)
+  GC_qr_hang_evt_blocked      died      (e1 7.4s)
+  AT_qr_hang_evt_blocked      died      (e1 7.4s)
+  F_die_creating              died      (e1 2.3s)
+  G_die_idle                  died      (e1 4.5s)
+  J_die_modules_running       died      (e1 2.0s)
+  Q_die_at_end                died      (e1 2.3s)
+  moments that can occur: 17; hangs: 1 of 17
+  run.py: summary: 17 scenarios, 16 exits, 1 hang (H_die_in_getinfo)
+
+477f2da5+8d9a:
+  H_die_in_getinfo            died      (e1 2.1s)
+  H2_die_in_getinfo_wait      died      (e1 1.4s)
+  H3_getinfo_prompt_iter      died      (e1 0.8s)
+  AT_evt_prompt_wait          died      (e1 0.8s)
+  AT_evt_prompt_iter          died      (e1 0.9s)
+  AT_evt_hang_qr_blocked      died      (e1 2.8s)
+  H4_getinfo_hang_qr_blocked  died      (e1 2.7s)
+  CC_qr_prompt                died      (e1 0.8s)
+  GC_qr_prompt                died      (e1 0.9s)
+  AT_qr_prompt                died      (e1 0.9s)
+  CC_qr_hang_evt_blocked      died      (e1 2.8s)
+  GC_qr_hang_evt_blocked      died      (e1 2.8s)
+  AT_qr_hang_evt_blocked      died      (e1 3.0s)
+  F_die_creating              died      (e1 2.3s)
+  G_die_idle                  died      (e1 4.5s)
+  J_die_modules_running       died      (e1 2.0s)
+  Q_die_at_end                died      (e1 2.2s)
+  moments that can occur: 17; hangs: 0 of 17
+  run.py: summary: 17 scenarios, 17 exits, 0 hangs
+
+3536731:
+  H_die_in_getinfo            died      (HANG)
+  H2_die_in_getinfo_wait      died      (e1 1.4s)
+  H3_getinfo_prompt_iter      died      (e1 0.8s)
+  AT_evt_prompt_wait          died      (e1 0.7s)
+  AT_evt_prompt_iter          died      (e1 0.8s)
+  AT_evt_hang_qr_blocked      died      (e1 7.5s)
+  H4_getinfo_hang_qr_blocked  died      (e1 7.4s)
+  CC_qr_prompt                died      (e1 0.8s)
+  GC_qr_prompt                died      (e1 0.8s)
+  AT_qr_prompt                died      (e1 1.0s)
+  CC_qr_hang_evt_blocked      died      (e1 1.8s)
+  GC_qr_hang_evt_blocked      died      (e1 1.9s)
+  AT_qr_hang_evt_blocked      died      (e1 1.9s)
+  F_die_creating              died      (e1 2.4s)
+  G_die_idle                  died      (e1 4.6s)
+  J_die_modules_running       died      (e1 2.0s)
+  Q_die_at_end                died      (e1 2.3s)
+  moments that can occur: 17; hangs: 1 of 17
+  run.py: summary: 17 scenarios, 16 exits, 1 hang (H_die_in_getinfo)
+
+Every NO DEATH cell, with the last line of its faketor.log:
+  3c23d89  GC_qr_prompt             control connection closed, exiting
+  3c23d89  GC_qr_hang_evt_blocked   control connection closed, exiting
+  3c23d89  Q_die_at_end             control connection closed, exiting
+  629df73  Q_die_at_end             control connection closed, exiting
+  992621a  Q_die_at_end             control connection closed, exiting
+
+Why, from the code (git grep in a clone of upstream):
+  GETINFO circuit-status comes from get_circuit() in the queue reader, added by
+  !33: 'git grep -n get_circuit <commit> -- src/' has no match at 3c23d89 and
+  finds src/eventhandler.py:253 at 629df73.
+  The SETEVENTS that ends a scan comes from remove_event_listener() in
+  shutdown(), added by !36: 'git grep -n remove_event_listener <commit> -- src/'
+  has no match at 3c23d89, 629df73, 992621a or ba34476 (the last merge before
+  !36), and one match at 2eb2a1a and at each later tree checked here.
+
+A second, separate run of two of these moments on 3c23d89 (no --jobs):
+  GC_qr_prompt                exit 0 after  1.0s         probes=2
+  Q_die_at_end                exit 0 after  2.3s         probes=5
+  summary: 2 scenarios, 2 exits, 0 hangs
+  GC_qr_prompt faketor.log: control connection closed, exiting
+  Q_die_at_end faketor.log: control connection closed, exiting

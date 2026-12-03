@@ -1,0 +1,10 @@
+python 3.13.18, stem 1.8.3 in <work>/blog-work/rerun/stem/stem
+group before signal: 7 processes
+signal INT to group at 2.0s: exit 1 after 2.1s
+signal sent at 2.00s; ended 0.06s after the signal
+probes=0 teardown=1 stats_line=1 gave_up=0 tor_dir_removed=True
+did_not_terminate=0 killing=0 terminating=0
+left in the group after exit (+1.5 s): 1
+   pid 31502 state Z 
+last traceback: None
+KeyboardInterrupt tracebacks in output: 0

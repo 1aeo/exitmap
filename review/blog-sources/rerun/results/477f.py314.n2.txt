@@ -1,0 +1,11 @@
+exitmap: <work>/wt-477f2da5
+stem:    1.8.2 in <work>/venv314/lib/python3.14/site-packages/stem
+python:  3.14.6, <work>/venv314/bin/python
+files:   <work>/runs/k-477f.py314.n2
+N_fakemod                   HANG (killed after 41s)    probes=0
+      main thread:         eventhandler.py:334 wait <- exitmap.py:503 run_module <- exitmap.py:345 main <- exitmap:39 main <- exitmap:54 <module>
+      queue reader thread: connection.py:416 _recv <- connection.py:451 _recv_bytes <- connection.py:226 recv_bytes <- queues.py:101 get <- eventhandler.py:247 queue_reader
+      stem event thread:   control.py:993 _event_loop
+      stem reader thread:  socket.py:729 readinto <- socket.py:676 recv_message <- socket.py:474 <lambda> <- socket.py:274 _recv <- socket.py:474 recv <- control.py:948 _reader_loop
+N_zero_exits                exit 0 after  0.3s         probes=0
+summary: 2 scenarios, 1 exit, 1 hang (N_fakemod)

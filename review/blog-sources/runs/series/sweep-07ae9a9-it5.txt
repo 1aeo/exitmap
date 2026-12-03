@@ -1,0 +1,25 @@
+exitmap: <work>/plan/work-hist/trees/t-07ae9a9
+stem:    1.8.2 in <work>/venv/lib/python3.13/site-packages/stem
+python:  3.13.18, <work>/venv/bin/python
+files:   <work>/plan/work-hist/sweep-07ae9a9-it5
+limit:   IDLE_TIMEOUT = 5 instead of 300 in the copy of src/eventhandler.py
+B_stuck                     exit 0 after  9.0s         probes=9 warnings=1 teardown=1
+      warning:             No message from a module process for 5 seconds.  No longer waiting for 0 circuit(s) and 1 module process(es).
+B_stuck_failed              exit 0 after  8.9s         probes=7 warnings=1 teardown=1
+      warning:             No message from a module process for 5 seconds.  No longer waiting for 0 circuit(s) and 1 module process(es).
+B_killed                    exit 0 after  9.0s         probes=9 warnings=1 teardown=1
+      warning:             No message from a module process for 5 seconds.  No longer waiting for 0 circuit(s) and 1 module process(es).
+B_lost_circuit              exit 0 after  9.0s         probes=9 warnings=1 teardown=1
+      warning:             No message from a module process for 5 seconds.  No longer waiting for 1 circuit(s) and 0 module process(es).
+B_chatty                    exit 0 after 19.0s         probes=5 warnings=0 teardown=1
+B_silent                    exit 0 after  7.5s         probes=4 warnings=1 teardown=1
+      warning:             No message from a module process for 5 seconds.  No longer waiting for 0 circuit(s) and 1 module process(es).
+B_silent_chatty             exit 0 after 19.3s         probes=5 warnings=0 teardown=1
+B_build_delay               exit 0 after 10.5s         probes=2 warnings=0 teardown=1
+B_two_modules               exit 0 after 12.5s         probes=19 warnings=1 teardown=1
+      probes:              boundmod 9, fakemod2 10
+      warning:             No message from a module process for 5 seconds.  No longer waiting for 0 circuit(s) and 1 module process(es).
+B_two_modules_failed        exit 0 after 12.5s         probes=17 warnings=1 teardown=1
+      probes:              boundmod 7, fakemod2 10
+      warning:             No message from a module process for 5 seconds.  No longer waiting for 0 circuit(s) and 2 module process(es).
+summary: 10 scenarios, 10 exits, 0 hangs

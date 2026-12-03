@@ -72,6 +72,14 @@ tpo/network-health/stem!11 (merge request).
 - `stem/scenarios/`: the scripted scenarios and the random-kill test behind
   the numbers in the merge request. It has its own README.
 
+## blog-sources
+
+Added on 2026-12-03: `blog-sources/`, the sources for a blog post about
+this work (the 17 emulated Tor deaths, which fix ends which hang, the
+threads and locks across exitmap, stem and Tor, the counting bugs, Python
+3.14 and how it was tested), with `PROMPT.md`, the brief for the agent that
+writes the post. Start with its `README.md`.
+
 ## How the snapshot is built
 
 Its tree is your `main` plus this folder. Its first parent is `main`

@@ -1,0 +1,677 @@
+diff -ruN a/emulator/fakemods/badmsg.py b/emulator/fakemods/badmsg.py
+--- a/emulator/fakemods/badmsg.py
++++ b/emulator/fakemods/badmsg.py
+@@ -0,0 +1,54 @@
++"""
++Test module for the fake Tor: the first probe that starts puts an item on
++exitmap's IPC queue whose socket name is not an (address, port) pair, which
++the thread reading the queue cannot handle.  Every other probe opens one
++connection over Tor, which exitmap has to attach (like sockmod), and appends
++the module name and its exit relay to $FAKEMOD_OUT if the connection could be
++made.
++
++teardown() appends a line to $FAKEMOD_OUT.teardown.
++"""
++import os
++import socket
++
++import torsocks
++
++destinations = None
++
++
++def first():
++    try:
++        os.close(os.open(os.environ["FAKEMOD_OUT"] + ".badrole",
++                         os.O_CREAT | os.O_EXCL | os.O_WRONLY, 0o600))
++        return True
++    except FileExistsError:
++        return False
++
++
++def send_bad_item():
++    # torsocks.queue is exitmap's IPC queue while run_python_over_tor runs.
++    torsocks.queue.put([torsocks.circ_id, "not a socket name"])
++
++
++def connect(fpr):
++    sock = socket.socket(socket.AF_INET, socket.SOCK_STREAM)
++    sock.settimeout(float(os.environ.get("SOCKMOD_TIMEOUT", "3")))
++    try:
++        sock.connect(("192.0.2.1", 80))
++    finally:
++        sock.close()
++    with open(os.environ["FAKEMOD_OUT"], "a") as f:
++        f.write("%s %s\n" % (__name__, fpr))
++
++
++def probe(exit_desc, target_host, target_port, run_python_over_tor,
++          run_cmd_over_tor, **kwargs):
++    if first():
++        run_python_over_tor(send_bad_item)
++        return
++    run_python_over_tor(connect, exit_desc.fingerprint)
++
++
++def teardown(**kwargs):
++    with open(os.environ["FAKEMOD_OUT"] + ".teardown", "a") as f:
++        f.write("%s\n" % __name__)
+diff -ruN a/emulator/fakemods/badteardown.py b/emulator/fakemods/badteardown.py
+--- a/emulator/fakemods/badteardown.py
++++ b/emulator/fakemods/badteardown.py
+@@ -0,0 +1,20 @@
++"""
++Test module for the fake Tor: like fakemod, but its teardown() raises.
++"""
++import os
++import time
++
++destinations = None
++
++
++def probe(exit_desc, target_host, target_port, run_python_over_tor,
++          run_cmd_over_tor, **kwargs):
++    time.sleep(float(os.environ.get("FAKEMOD_SLEEP", "0.5")))
++    with open(os.environ["FAKEMOD_OUT"], "a") as f:
++        f.write("%s %s\n" % (__name__, exit_desc.fingerprint))
++
++
++def teardown(**kwargs):
++    with open(os.environ["FAKEMOD_OUT"] + ".teardown", "a") as f:
++        f.write("%s\n" % __name__)
++    raise RuntimeError("teardown failed")
+diff -ruN a/emulator/fakemods/boundmod.py b/emulator/fakemods/boundmod.py
+--- a/emulator/fakemods/boundmod.py
++++ b/emulator/fakemods/boundmod.py
+@@ -84,6 +84,11 @@
+             time.sleep(1)
+     elif role == "silent":
+         time.sleep(12)
++    elif role == "termproof":
++        # Ignores SIGTERM and never returns.
++        signal.signal(signal.SIGTERM, signal.SIG_IGN)
++        ours, theirs = socket.socketpair()
++        ours.recv(1)
+     time.sleep(float(os.environ.get("FAKEMOD_SLEEP", "0.5")))
+     with open(os.environ["FAKEMOD_OUT"], "a") as f:
+         f.write("%s %s\n" % (__name__, exit_desc.fingerprint))
+diff -ruN a/emulator/fakemods/lockmod.py b/emulator/fakemods/lockmod.py
+--- a/emulator/fakemods/lockmod.py
++++ b/emulator/fakemods/lockmod.py
+@@ -0,0 +1,57 @@
++"""
++Test module for the fake Tor: a module process that dies while it holds the
++write lock of exitmap's IPC queue (multiprocessing.Queue._wlock), as one
++that is killed (SIGTERM, SIGKILL, OOM killer) while its queue feeder thread
++writes a message.  The first probe that starts takes the lock and sends
++SIGKILL to itself.  Every other probe opens one connection over Tor, which
++exitmap has to attach (like sockmod), and appends the module name and its
++exit relay to $FAKEMOD_OUT if the connection could be made.
++
++teardown() appends a line to $FAKEMOD_OUT.teardown.
++"""
++import os
++import signal
++import socket
++
++import torsocks
++
++destinations = None
++
++
++def first():
++    try:
++        os.close(os.open(os.environ["FAKEMOD_OUT"] + ".lockrole",
++                         os.O_CREAT | os.O_EXCL | os.O_WRONLY, 0o600))
++        return True
++    except FileExistsError:
++        return False
++
++
++def die_holding_lock():
++    # torsocks.queue is exitmap's IPC queue while run_python_over_tor runs.
++    torsocks.queue._wlock.acquire()
++    os.kill(os.getpid(), signal.SIGKILL)
++
++
++def connect(fpr):
++    sock = socket.socket(socket.AF_INET, socket.SOCK_STREAM)
++    sock.settimeout(float(os.environ.get("SOCKMOD_TIMEOUT", "3")))
++    try:
++        sock.connect(("192.0.2.1", 80))
++    finally:
++        sock.close()
++    with open(os.environ["FAKEMOD_OUT"], "a") as f:
++        f.write("%s %s\n" % (__name__, fpr))
++
++
++def probe(exit_desc, target_host, target_port, run_python_over_tor,
++          run_cmd_over_tor, **kwargs):
++    if first():
++        run_python_over_tor(die_holding_lock)
++        return
++    run_python_over_tor(connect, exit_desc.fingerprint)
++
++
++def teardown(**kwargs):
++    with open(os.environ["FAKEMOD_OUT"] + ".teardown", "a") as f:
++        f.write("%s\n" % __name__)
+diff -ruN a/emulator/fakemods/setupdest.py b/emulator/fakemods/setupdest.py
+--- a/emulator/fakemods/setupdest.py
++++ b/emulator/fakemods/setupdest.py
+@@ -0,0 +1,31 @@
++"""
++Test module for the fake Tor: shows what a probe process inherits from the
++main process.  setup() sets a module global, as dnsresolution, dnspoison,
++patchingCheck and rtt do.  A probe appends one line to $FAKEMOD_OUT with the
++module name, the exit relay, the value of that global, util.analysis_dir
++and the handlers of the root logger, and it logs one line at INFO and one at
++WARNING level.
++"""
++import logging
++import os
++
++import util
++
++destinations = [("192.0.2.1", 443)]
++TOKEN = "unset"
++log = logging.getLogger(__name__)
++
++
++def setup(**kwargs):
++    global TOKEN
++    TOKEN = "set-by-setup"
++
++
++def probe(exit_desc, target_host, target_port, run_python_over_tor,
++          run_cmd_over_tor, **kwargs):
++    log.info("SETUPMOD-INFO probe of %s", exit_desc.fingerprint)
++    log.warning("SETUPMOD-WARNING probe of %s", exit_desc.fingerprint)
++    with open(os.environ["FAKEMOD_OUT"], "a") as f:
++        f.write("%s %s token=%s analysis_dir=%s handlers=%d\n" % (
++            __name__, exit_desc.fingerprint, TOKEN, util.analysis_dir,
++            len(logging.getLogger().handlers)))
+diff -ruN a/emulator/fakemods/setupmod.py b/emulator/fakemods/setupmod.py
+--- a/emulator/fakemods/setupmod.py
++++ b/emulator/fakemods/setupmod.py
+@@ -0,0 +1,31 @@
++"""
++Test module for the fake Tor: shows what a probe process inherits from the
++main process.  setup() sets a module global, as dnsresolution, dnspoison,
++patchingCheck and rtt do.  A probe appends one line to $FAKEMOD_OUT with the
++module name, the exit relay, the value of that global, util.analysis_dir
++and the handlers of the root logger, and it logs one line at INFO and one at
++WARNING level.
++"""
++import logging
++import os
++
++import util
++
++destinations = None
++TOKEN = "unset"
++log = logging.getLogger(__name__)
++
++
++def setup(**kwargs):
++    global TOKEN
++    TOKEN = "set-by-setup"
++
++
++def probe(exit_desc, target_host, target_port, run_python_over_tor,
++          run_cmd_over_tor, **kwargs):
++    log.info("SETUPMOD-INFO probe of %s", exit_desc.fingerprint)
++    log.warning("SETUPMOD-WARNING probe of %s", exit_desc.fingerprint)
++    with open(os.environ["FAKEMOD_OUT"], "a") as f:
++        f.write("%s %s token=%s analysis_dir=%s handlers=%d\n" % (
++            __name__, exit_desc.fingerprint, TOKEN, util.analysis_dir,
++            len(logging.getLogger().handlers)))
+diff -ruN a/emulator/faketor/tor b/emulator/faketor/tor
+--- a/emulator/faketor/tor
++++ b/emulator/faketor/tor
+@@ -23,6 +23,9 @@
+   stream_delay  seconds between a SOCKS request and its STREAM NEW event
+   burst         {"after_extend": n, "delay": s, "count": k, "fpr": f}: send k
+                 BUILT events at once and exit right afterwards
++  slow          {"n": [delay, status]}: report circuit n after delay seconds
++                as status (BUILT or FAILED); added in the newer copy of
++                the emulator
+ 
+ No scenario of run.py uses build_delay, reject551 or burst.
+ 
+@@ -285,7 +288,16 @@
+             later(0, emit_circ, circ_id, "FAILED", path[:1],
+                   " REASON=CONNECTFAILED")
+             return "551 Couldn't start circuit\r\n"
+-        if n in scenario.get("pending", []):
++        slow = scenario.get("slow", {}).get(str(n))
++        if slow:
++            # Added in the newer copy: [delay, status] for this
++            # circuit only.
++            log("circuit %s (no. %d) is reported after %.1fs as %s" %
++                (circ_id, n, slow[0], slow[1]))
++            later(slow[0], emit_circ, circ_id, slow[1],
++                  path if slow[1] == "BUILT" else path[:1],
++                  "" if slow[1] == "BUILT" else " REASON=TIMEOUT")
++        elif n in scenario.get("pending", []):
+             log("circuit %s (no. %d) stays pending" % (circ_id, n))
+         elif n in scenario.get("fail", []):
+             later(delay, emit_circ, circ_id, "FAILED", path[:1],
+diff -ruN a/emulator/run.py b/emulator/run.py
+--- a/emulator/run.py
++++ b/emulator/run.py
+@@ -4,13 +4,19 @@
+ 
+ usage: run.py --exitmap <exitmap checkout> [--stem <stem checkout>]
+               [--python <interpreter>] [--jobs N] [--keep <dir>]
+-              [--idle-timeout N] <scenario> [<scenario> ...]
++              [--idle-timeout N] [--pythonpath DIR] [--exitmap-arg=ARG]
++              <scenario> [<scenario> ...]
+ 
+ A scenario is a name from the tables below, or @death (the 17 scenarios in
+ which tor goes away), @normal (the 14 normal scenarios), @bound (the 10
+ scenarios for the time limit of EventHandler.wait()) or @all (these three
+ groups).  --idle-timeout N sets that time limit to N seconds in the copy of
+-the checkout which is run.
++the checkout which is run.  --exitmap-arg=ARG (repeatable) passes ARG to
++exitmap itself, before the arguments of the scenario, e.g.
++--exitmap-arg=--idle-timeout --exitmap-arg=5 for a tree with that option.
++--pythonpath DIR (repeatable) adds DIR to the PYTHONPATH of the interpreter
++which runs exitmap, e.g. a directory with PySocks for an interpreter which
++lacks it.
+ 
+ For every scenario one line is printed: "exit <status> after <seconds>s", or
+ "HANG (killed after <seconds>s)" if exitmap did not end within the timeout
+@@ -123,6 +129,15 @@
+     "N_exitfile": (40, {}, {}, ["-d", "0.3", "-E", "/nonexistent", "fakemod"]),
+     "N_setupexc": (40, {}, {}, ["-d", "0.3", "-E", E5, "failsetup"]),
+     "N_badmodule": (40, {}, {}, ["-d", "0.3", "-E", E5, "nosuchmodule", "fakemod"]),
++    # Added for the #64 review (not in the original emulator): 5 exits, 7 s
++    # between circuits, every probe opens one connection which has to be
++    # attached.  No message for about 6 s after the first probe is done.
++    "X_gap_sockmod": (40, {}, {}, ["-d", "7", "-E", E5, "sockmod"]),
++    # One exit and one module, as in a test of a single relay; the second
++    # one with a probe that is silent for 6 s.
++    "X_one_exit_one_module": (40, {}, {}, ["-d", "0.3", "-e", X1, "fakemod"]),
++    "X_one_exit_slow": (40, {}, {"FAKEMOD_SLEEP": "6"},
++                        ["-d", "0.3", "-e", X1, "fakemod"]),
+ }
+ # The scenarios for the time limit of EventHandler.wait().  Their times are
+ # made for a limit of 5 s (--idle-timeout 5).  The first probes which start
+@@ -149,17 +164,87 @@
+     "B_two_modules_failed": (40, {"fail": [3]}, {"BOUNDMOD_ROLES": "stuck,stuck"},
+                              ["-d", "0.3", "-E", E10, "boundmod", "fakemod2"]),
+ }
++# Added in the newer copy (not in the published emulator).
++EXTRA = {
++    # A module process dies holding the IPC queue's write lock; later probes
++    # need their stream attached.  Made for --idle-timeout 5.
++    "X_lock_killed": (40, {}, {}, ["-d", "0.3", "-E", E5, "lockmod"]),
++    # Tor creates circuits 2 and 5 but rejects the EXTENDCIRCUIT requests
++    # (551) and reports the circuits as FAILED.
++    "X_reject551": (40, {"reject551": [2, 5]}, {}, ["-d", "0.3", "-E", E10, "fakemod"]),
++    # The same with 4 rejections among 10 and slow circuits (2 s): the scan
++    # ends before the last circuits are built.
++    "X_reject551_slow": (40, {"reject551": [1, 2, 3, 4], "build_delay": 2.0}, {},
++                         ["-d", "0.1", "-E", E10, "fakemod"]),
++    # A module whose teardown() raises.
++    "X_teardown_raises": (40, {}, {}, ["-d", "0.3", "-E", E5, "badteardown", "fakemod"]),
++    # What a probe process inherits: setup() state, util.analysis_dir, the
++    # logging configuration.  -a gives an analysis directory.
++    "X_setup_state": (40, {}, {}, ["-d", "0.3", "-a", "ANALYSIS", "-E", E5, "setupmod"]),
++    # Tor rejects EXTENDCIRCUIT no. 2 with 551 after creating the circuit
++    # and reports it as FAILED; circuit 8 takes 4 s to build.  The double
++    # count ends the scan before circuit 8 is built.
++    "X_reject551_slow8": (40, {"reject551": [2], "slow": {"8": [4.0, "BUILT"]}}, {},
++                          ["-d", "0.1", "-E", E10, "fakemod"]),
++    # Two modules over the same 10 exits.  Circuit 4 of the first module is
++    # reported as FAILED only after 12 s, i.e. after wait() gave up on it (with
++    # --idle-timeout 5) and while the second module runs; the last circuit
++    # of the second module (no. 20) takes 3 s to build.
++    "X_late_failed_two_modules": (40, {"slow": {"4": [12.0, "FAILED"], "20": [3.0, "BUILT"]}},
++                                  {"FAKEMOD_SLEEP": "1.5"},
++                                  ["-d", "0.3", "-E", E10, "boundmod", "fakemod2"]),
++    # The same, but the late report is BUILT: the second module scans the
++    # same exit relays.
++    "X_late_built_two_modules": (40, {"slow": {"4": [12.0, "BUILT"], "20": [3.0, "BUILT"]}},
++                                 {"FAKEMOD_SLEEP": "1.5"},
++                                 ["-d", "0.3", "-E", E10, "boundmod", "fakemod2"]),
++    # X_setup_state with a module that has destinations, so that the
++    # probe's arguments are not the local class UniversalSet.
++    "X_setup_state_dest": (40, {}, {}, ["-d", "0.3", "-a", "ANALYSIS", "-E", E5, "setupdest"]),
++}
++# Added later: Tor reports circuits at once, so
++# the event can be handled before controller.new_circuit() returned the ID.
++EXTRA2 = {
++    "Y_instant": (40, {"build_delay": 0, "fail": [3, 6]}, {},
++                  ["-d", "0", "-E", E10, "fakemod"]),
++    "Y_instant_551": (40, {"build_delay": 0, "reject551": [2, 5], "fail": [7]}, {},
++                      ["-d", "0", "-E", E10, "fakemod"]),
++    "Y_instant_two_modules": (40, {"build_delay": 0, "fail": [3, 13]}, {},
++                              ["-d", "0", "-E", E10, "fakemod", "fakemod2"]),
++    # Made for --idle-timeout 5: circuit 9 is reported FAILED 4 s after its
++    # request, circuit 10 (the last) BUILT after 8 s.  No module process
++    # sends anything in between.
++    "Y_late_last_circuit": (40, {"slow": {"9": [4.0, "FAILED"], "10": [8.0, "BUILT"]}}, {},
++                            ["-d", "0.3", "-E", E10, "boundmod"]),
++    # A module process which ignores SIGTERM and never returns (limit 5 s).
++    "Y_term_ignored": (40, {}, {"BOUNDMOD_ROLES": "termproof"},
++                       ["-d", "0.3", "-E", E5, "boundmod"]),
++}
++# Added later: the thread reading the IPC queue dies.
++EXTRA3 = {
++    "X_reader_dies": (40, {}, {}, ["-d", "0.3", "-E", E5, "badmsg"]),
++    "X_reader_dies_long": (40, {}, {}, ["-d", "1", "-E", E10, "badmsg"]),
++}
++EXTRA2.update(EXTRA3)
++EXTRA.update(EXTRA2)
++BOUND.update(EXTRA)
+ # B_stuck with a timeout for the limit of 300 s.  It is in no group.
+ BOUND_300 = {"B_stuck_300": (345,) + BOUND["B_stuck"][1:]}
++# Added later: the real limits.  A stuck probe at a limit of
++# 600 s, and a last circuit which Tor reports as built only after 400 s while
++# every other probe is done after about 2 s.
++BOUND_300["B_stuck_600"] = (645,) + BOUND["B_stuck"][1:]
++BOUND_300["X_slow_last_400"] = (460, {"slow": {"5": [400.0, "BUILT"]}}, {},
++                                ["-d", "0.3", "-E", E5, "boundmod"])
+ ALL = dict(DEATH)
+ ALL.update(NORMAL)
+ ALL.update(BOUND)
+ GROUPS = {"@death": list(DEATH), "@normal": list(NORMAL),
+-          "@bound": list(BOUND), "@all": list(ALL)}
++          "@bound": list(BOUND), "@all": list(ALL), "@extra": list(EXTRA), "@y": list(EXTRA2)}
+ ALL.update(BOUND_300)
+ 
+ # What exitmap logs when wait() gives up; the message is the first group.
+-GAVE_UP = re.compile(r"(?m) - (No message from a module process for \d+ "
++GAVE_UP = re.compile(r"(?m) - (No message (?:from a module process|on the IPC queue) for \d+ "
+                      r"seconds\..*)$")
+ 
+ # This runs in the interpreter under test.  It makes exitmap the leader of a
+@@ -201,6 +286,15 @@
+                              "EventHandler.wait(), to N seconds in the copy "
+                              "of the checkout which is run; the default is "
+                              "to leave it as it is")
++    parser.add_argument("--exitmap-arg", action="append", default=[],
++                        metavar="ARG",
++                        help="pass ARG to exitmap, before the arguments of "
++                             "the scenario; repeat it for several, and write "
++                             "--exitmap-arg=ARG if ARG starts with -")
++    parser.add_argument("--pythonpath", action="append", default=[],
++                        metavar="DIR",
++                        help="add DIR to the PYTHONPATH of the interpreter "
++                             "which runs exitmap (after --stem)")
+     parser.add_argument("scenario", nargs="+",
+                         help="scenario name, @death, @normal, @bound or @all")
+     args = parser.parse_args()
+@@ -221,19 +315,23 @@
+         parser.error("cannot run %s" % args.python)
+     # Not realpath(): the link of a virtual environment has to stay.
+     args.python = os.path.abspath(python)
++    args.pythonpath = [os.path.abspath(d) for d in args.pythonpath]
++    for d in args.pythonpath:
++        if not os.path.isdir(d):
++            parser.error("%s is not a directory" % d)
+     if args.jobs < 1:
+         parser.error("--jobs needs a positive number")
+     if args.idle_timeout is not None and args.idle_timeout < 1:
+         parser.error("--idle-timeout needs a positive number")
+     args.names = []
+     for name in args.scenario:
+-        if name not in GROUPS and name not in ALL:
++        if name not in GROUPS and name not in ALL:  # @extra: added in the newer copy
+             parser.error("unknown scenario %s" % name)
+         args.names += GROUPS.get(name, [name])
+     return args
+ 
+ 
+-def environment(stem):
++def environment(stem, pythonpath=()):
+     """
+     Return the environment which all scenarios have in common.
+     """
+@@ -250,9 +348,10 @@
+     env["FAKETOR_DATA"] = DATA
+     # Do not write byte code into the stem checkout.
+     env["PYTHONDONTWRITEBYTECODE"] = "1"
+-    if stem:
++    first = ([stem] if stem else []) + list(pythonpath)
++    if first:
+         env["PYTHONPATH"] = os.pathsep.join(
+-            [stem] + [p for p in [env.get("PYTHONPATH")] if p])
++            first + [p for p in [env.get("PYTHONPATH")] if p])
+     return env
+ 
+ 
+@@ -299,20 +398,22 @@
+     """
+     Set the time limit of EventHandler.wait() in the copy of the checkout.
+ 
+-    Return False if src/eventhandler.py has no line "IDLE_TIMEOUT = 300".
++    Return the value which the line "IDLE_TIMEOUT = <n>" of
++    src/eventhandler.py had, or None if there is no such line.
+     """
+ 
+     path = os.path.join(os.path.dirname(os.path.dirname(script)), "src",
+                         "eventhandler.py")
+     with open(path, encoding="utf-8") as f:
+         source = f.read()
+-    source, count = re.subn(r"(?m)^IDLE_TIMEOUT = 300$",
++    old = re.findall(r"(?m)^IDLE_TIMEOUT = (\d+)$", source)
++    source, count = re.subn(r"(?m)^IDLE_TIMEOUT = \d+$",
+                             "IDLE_TIMEOUT = %d" % seconds, source)
+     if count != 1:
+-        return False
++        return None
+     with open(path, "w", encoding="utf-8") as f:
+         f.write(source)
+-    return True
++    return int(old[0])
+ 
+ 
+ def kill_group(pid):
+@@ -384,7 +485,7 @@
+     Run one scenario and return what happened.
+     """
+ 
+-    name, work, script, python, env = job
++    name, work, script, python, env, extra_args = job
+     if STOP.is_set():
+         return None
+     timeout, scenario, extra_env, exitmap_args = ALL[name]
+@@ -406,9 +507,11 @@
+         "FAKEMOD_OUT": probed,
+     })
+     env.update(extra_env)
++    exitmap_args = [os.path.join(work, "analysis") if a == "ANALYSIS" else a
++                    for a in exitmap_args]
+     cmd = [python, "-c", WRAPPER, script, "-f", config,
+            "-t", os.path.join(work, "tor"), "-v", "debug",
+-           "-o", os.path.join(work, "exitmap.log")] + exitmap_args
++           "-o", os.path.join(work, "exitmap.log")] + extra_args + exitmap_args
+ 
+     status = None
+     start = time.monotonic()
+@@ -494,7 +597,7 @@
+ 
+ def main():
+     args = parse_args()
+-    env = environment(args.stem)
++    env = environment(args.stem, args.pythonpath)
+     python_version, stem_version, stem_dir = check_interpreter(
+         args.python, args.stem, env)
+     if args.keep:
+@@ -509,6 +612,13 @@
+     print("python:  %s, %s" % (python_version, args.python))
+     if args.keep:
+         print("files:   %s" % work)
++    if args.pythonpath:
++        print("path:    PYTHONPATH of exitmap starts with %s" %
++              os.pathsep.join(([args.stem] if args.stem else []) +
++                              args.pythonpath))
++    if args.exitmap_arg:
++        print("args:    %s given to exitmap before the scenario's arguments"
++              % " ".join(args.exitmap_arg))
+     sys.stdout.flush()
+ 
+     signal.signal(signal.SIGTERM, interrupt)
+@@ -517,12 +627,13 @@
+     try:
+         script = copy_exitmap(args.exitmap, work)
+         if args.idle_timeout is not None:
+-            if set_idle_timeout(script, args.idle_timeout):
+-                print("limit:   IDLE_TIMEOUT = %d instead of 300 in the copy "
+-                      "of src/eventhandler.py" % args.idle_timeout)
++            old = set_idle_timeout(script, args.idle_timeout)
++            if old is not None:
++                print("limit:   IDLE_TIMEOUT = %d instead of %d in the copy "
++                      "of src/eventhandler.py" % (args.idle_timeout, old))
+             else:
+                 print("limit:   src/eventhandler.py has no line "
+-                      "\"IDLE_TIMEOUT = 300\"; nothing was changed")
++                      "\"IDLE_TIMEOUT = <n>\"; nothing was changed")
+             sys.stdout.flush()
+         jobs = []
+         for i, name in enumerate(args.names):
+@@ -530,7 +641,7 @@
+             nth = args.names[:i].count(name) + 1
+             subdir = name if nth == 1 else "%s.%d" % (name, nth)
+             jobs.append((name, os.path.join(work, subdir), script,
+-                         args.python, env))
++                         args.python, env, args.exitmap_arg))
+         for result in pool.map(run, jobs):
+             results.append(result)
+             report(result)
+diff -ruN a/emulator/sig_run.py b/emulator/sig_run.py
+--- a/emulator/sig_run.py
++++ b/emulator/sig_run.py
+@@ -0,0 +1,129 @@
++#!/usr/bin/env python3
++"""
++Signal runner: send a signal to exitmap during a scan against the
++fake tor, and report what is left afterwards.
++
++usage: sig_run.py --exitmap DIR --signal INT|TERM|TSTP --target group|main
++                  --at SECONDS [--cont-after SECONDS] [--idle-timeout N]
++                  [--roles stuck] [--sleep S] [--wait S] [--keep DIR]
++                  [--stem DIR]
++
++Runs 5 exits with the module boundmod (-d 0.3), sends the signal at --at
++seconds (to the process group, as a terminal does for Ctrl-C/Ctrl-Z, or to
++the main process only, as `kill PID` does), and for TSTP sends SIGCONT
++--cont-after seconds later.  Then waits up to --wait seconds for exitmap to
++end and reports: exit status, time, processes of the group still alive
++(module processes, the fake tor), whether tor's data directory is gone,
++teardown() and stats lines, and the last traceback line.
++"""
++import argparse
++import json
++import os
++import signal
++import subprocess
++import sys
++import time
++
++sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
++import run  # noqa: E402
++
++p = argparse.ArgumentParser()
++p.add_argument("--exitmap", required=True)
++p.add_argument("--signal", required=True, choices=["INT", "TERM", "TSTP"])
++p.add_argument("--target", default="group", choices=["group", "main"])
++p.add_argument("--at", type=float, default=2.0)
++p.add_argument("--cont-after", type=float, default=7.0)
++p.add_argument("--idle-timeout", type=int)
++p.add_argument("--roles", default="")
++p.add_argument("--sleep", default="4")
++p.add_argument("--wait", type=float, default=30)
++p.add_argument("--keep", required=True)
++p.add_argument("--scenario", default="{}")
++p.add_argument("--module", default="boundmod")
++p.add_argument("--delay", default="0.3")
++p.add_argument("--stem", default=None)
++a = p.parse_args()
++
++work = os.path.realpath(a.keep)
++os.makedirs(work, mode=0o700)
++os.chmod(work, 0o700)
++env = run.environment(a.stem)
++script = run.copy_exitmap(os.path.abspath(a.exitmap), work)
++if a.idle_timeout:
++    print("limit set:", run.set_idle_timeout(script, a.idle_timeout))
++probed = os.path.join(work, "probed.txt")
++open(probed, "w").close()
++config = os.path.join(work, "exitmaprc")
++with open(config, "w") as f:
++    f.write("[Defaults]\n")
++env.update({"FAKETOR_SCENARIO": a.scenario,
++            "FAKETOR_LOG": os.path.join(work, "faketor.log"),
++            "FAKEMOD_OUT": probed, "FAKEMOD_SLEEP": a.sleep})
++if a.roles:
++    env["BOUNDMOD_ROLES"] = a.roles
++tordir = os.path.join(work, "tor")
++cmd = [sys.executable, "-c", run.WRAPPER, script, "-f", config, "-t", tordir,
++       "-v", "debug", "-o", os.path.join(work, "exitmap.log"),
++       "-d", a.delay, "-E", run.E5, a.module]
++out = open(os.path.join(work, "output.txt"), "w")
++start = time.monotonic()
++proc = subprocess.Popen(cmd, cwd=work, env=env, stdin=subprocess.DEVNULL,
++                        stdout=out, stderr=out)
++time.sleep(a.at)
++sig = getattr(signal, "SIG" + a.signal)
++
++
++def members(pgid):
++    found = []
++    for pid in os.listdir("/proc"):
++        if not pid.isdigit():
++            continue
++        try:
++            with open("/proc/%s/stat" % pid) as f:
++                fields = f.read().rsplit(")", 1)[1].split()
++            if int(fields[2]) == pgid:
++                with open("/proc/%s/cmdline" % pid, "rb") as f:
++                    c = f.read().replace(b"\0", b" ").decode(errors="replace")
++                found.append((int(pid), fields[0], c[:80]))
++        except (OSError, IndexError, ValueError):
++            pass
++    return found
++
++
++before = members(proc.pid)
++print("group before signal: %d processes" % len(before))
++if a.target == "group":
++    os.killpg(proc.pid, sig)
++else:
++    os.kill(proc.pid, sig)
++if a.signal == "TSTP":
++    time.sleep(a.cont_after)
++    os.killpg(proc.pid, signal.SIGCONT)
++status = None
++try:
++    status = proc.wait(a.wait)
++except subprocess.TimeoutExpired:
++    os.kill(proc.pid, signal.SIGUSR1)
++    time.sleep(1)
++secs = time.monotonic() - start
++time.sleep(1.5)
++left = members(proc.pid)
++log = run.read(os.path.join(work, "exitmap.log"))
++output = run.read(os.path.join(work, "output.txt"))
++print("signal %s to %s at %.1fs: %s after %.1fs" % (
++    a.signal, a.target, a.at,
++    "exit %s" % status if status is not None else "HANG", secs))
++print("probes=%d teardown=%d stats_line=%d gave_up=%d tor_dir_removed=%s" % (
++    len(open(probed).read().splitlines()),
++    len(run.read(probed + ".teardown").splitlines()),
++    log.count("Ran 1 module(s)"), len(run.GAVE_UP.findall(log)),
++    not os.path.exists(tordir)))
++print("left in the group after exit (+1.5 s): %d" % len(left))
++for pid, state, c in left:
++    print("   pid %d state %s %s" % (pid, state, c))
++print("last traceback:", run.last_exception(output))
++print("KeyboardInterrupt tracebacks in output: %d" % output.count("KeyboardInterrupt"))
++if status is None:
++    for who, where in run.blocked_threads(output, script):
++        print("   %-20s %s" % (who + ":", where))
++run.kill_group(proc.pid)

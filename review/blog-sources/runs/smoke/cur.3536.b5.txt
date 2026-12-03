@@ -1,0 +1,10 @@
+exitmap: <work>/blog-work/bundle-builder/trees/t-3536731
+stem:    1.8.2 in <work>/blog-work/rerun/venv313/lib/python3.13/site-packages/stem
+python:  3.13.18, <work>/blog-work/rerun/venv313/bin/python
+args:    --idle-timeout 5 given to exitmap before the scenario's arguments
+B_stuck                     exit 0 after  8.9s         probes=9 warnings=1 teardown=1
+      warning:             No message on the IPC queue for 5 seconds.  No longer waiting for 0 circuit(s) and 1 module process(es).
+X_reader_dies               exit 1 after  1.5s         probes=0 warnings=0 teardown=1
+Y_term_ignored              exit 0 after 12.5s         probes=4 warnings=1 teardown=1
+      warning:             No message on the IPC queue for 5 seconds.  No longer waiting for 0 circuit(s) and 1 module process(es).
+summary: 3 scenarios, 3 exits, 0 hangs

@@ -1,0 +1,41 @@
+exitmap: <work>/blog-work/final-check3/trees/t-3c23d89
+stem:    1.8.2 in <work>/blog-work/final-check3/venv/s182/lib/python3.13/site-packages/stem
+python:  3.13.18, <work>/blog-work/final-check3/venv/s182/bin/python3
+files:   <work>/blog-work/final-check3/runs/keep-g2-3c23d89-x10-j2
+G_die_idle                  HANG (killed after 26s)    probes=13
+      other:               
+      queue reader thread: connection.py:400 _recv <- connection.py:435 _recv_bytes <- connection.py:255 recv <- managers.py:831 _callmethod <- eventhandler.py:217 queue_reader
+      queue reader thread: connection.py:400 _recv <- connection.py:435 _recv_bytes <- connection.py:255 recv <- managers.py:831 _callmethod <- eventhandler.py:217 queue_reader
+G_die_idle                  HANG (killed after 26s)    probes=13
+      other:               
+      queue reader thread: connection.py:400 _recv <- connection.py:435 _recv_bytes <- connection.py:255 recv <- managers.py:831 _callmethod <- eventhandler.py:217 queue_reader
+      queue reader thread: connection.py:400 _recv <- connection.py:435 _recv_bytes <- connection.py:255 recv <- managers.py:831 _callmethod <- eventhandler.py:217 queue_reader
+G_die_idle                  HANG (killed after 26s)    probes=13
+      other:               
+      queue reader thread: connection.py:400 _recv <- connection.py:435 _recv_bytes <- connection.py:255 recv <- managers.py:831 _callmethod <- eventhandler.py:217 queue_reader
+      queue reader thread: connection.py:400 _recv <- connection.py:435 _recv_bytes <- connection.py:255 recv <- managers.py:831 _callmethod <- eventhandler.py:217 queue_reader
+G_die_idle                  HANG (killed after 26s)    probes=13
+      other:               
+      queue reader thread: connection.py:400 _recv <- connection.py:435 _recv_bytes <- connection.py:255 recv <- managers.py:831 _callmethod <- eventhandler.py:217 queue_reader
+      queue reader thread: connection.py:400 _recv <- connection.py:435 _recv_bytes <- connection.py:255 recv <- managers.py:831 _callmethod <- eventhandler.py:217 queue_reader
+G_die_idle                  exit 0 after  3.8s         probes=13
+      traceback:           stem.SocketClosed
+G_die_idle                  exit 0 after  3.8s         probes=13
+      traceback:           stem.SocketClosed
+G_die_idle                  HANG (killed after 26s)    probes=13
+      other:               
+      queue reader thread: connection.py:400 _recv <- connection.py:435 _recv_bytes <- connection.py:255 recv <- managers.py:831 _callmethod <- eventhandler.py:217 queue_reader
+      queue reader thread: connection.py:400 _recv <- connection.py:435 _recv_bytes <- connection.py:255 recv <- managers.py:831 _callmethod <- eventhandler.py:217 queue_reader
+G_die_idle                  HANG (killed after 26s)    probes=13
+      other:               
+      queue reader thread: connection.py:400 _recv <- connection.py:435 _recv_bytes <- connection.py:255 recv <- managers.py:831 _callmethod <- eventhandler.py:217 queue_reader
+      queue reader thread: connection.py:400 _recv <- connection.py:435 _recv_bytes <- connection.py:255 recv <- managers.py:831 _callmethod <- eventhandler.py:217 queue_reader
+G_die_idle                  HANG (killed after 26s)    probes=13
+      other:               
+      queue reader thread: connection.py:400 _recv <- connection.py:435 _recv_bytes <- connection.py:255 recv <- managers.py:831 _callmethod <- eventhandler.py:217 queue_reader
+      queue reader thread: connection.py:400 _recv <- connection.py:435 _recv_bytes <- connection.py:255 recv <- managers.py:831 _callmethod <- eventhandler.py:217 queue_reader
+G_die_idle                  HANG (killed after 26s)    probes=13
+      other:               
+      queue reader thread: connection.py:400 _recv <- connection.py:435 _recv_bytes <- connection.py:255 recv <- managers.py:831 _callmethod <- eventhandler.py:217 queue_reader
+      queue reader thread: connection.py:400 _recv <- connection.py:435 _recv_bytes <- connection.py:255 recv <- managers.py:831 _callmethod <- eventhandler.py:217 queue_reader
+summary: 10 scenarios, 2 exits, 8 hangs (G_die_idle, G_die_idle, G_die_idle, G_die_idle, G_die_idle, G_die_idle, G_die_idle, G_die_idle)

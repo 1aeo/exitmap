@@ -1,0 +1,132 @@
+exitmap: <work>/plan/work-hist/trees/t-3c23d89
+stem:    1.8.2 in <work>/venv/lib/python3.13/site-packages/stem
+python:  3.13.18, <work>/venv/bin/python
+files:   <work>/plan/work-hist/sweep-3c23d89
+H_die_in_getinfo            HANG (killed after 26s)    probes=0
+      main thread:         control.py:614 msg <- control.py:3669 extend_circuit <- control.py:3593 new_circuit <- exitmap.py:512 iter_exit_relays <- exitmap.py:452 run_module <- exitmap.py:315 main
+      queue reader thread: connection.py:400 _recv <- connection.py:435 _recv_bytes <- connection.py:255 recv <- managers.py:831 _callmethod <- eventhandler.py:217 queue_reader
+      stem event thread:   queue.py:199 get <- control.py:663 msg <- control.py:1208 get_info <- control.py:489 wrapped <- control.py:1952 get_server_descriptor <- control.py:489 wrapped
+      stem reader thread:  control.py:862 _close <- socket.py:229 close <- socket.py:292 _recv <- socket.py:474 recv <- control.py:948 _reader_loop
+H2_die_in_getinfo_wait      HANG (killed after 26s)    probes=0
+      other:               
+      queue reader thread: connection.py:400 _recv <- connection.py:435 _recv_bytes <- connection.py:255 recv <- managers.py:831 _callmethod <- eventhandler.py:217 queue_reader
+      stem event thread:   queue.py:199 get <- control.py:663 msg <- control.py:1208 get_info <- control.py:489 wrapped <- control.py:1952 get_server_descriptor <- control.py:489 wrapped
+      stem reader thread:  control.py:862 _close <- socket.py:229 close <- socket.py:292 _recv <- socket.py:474 recv <- control.py:948 _reader_loop
+H3_getinfo_prompt_iter      HANG (killed after 26s)    probes=0
+      main thread:         control.py:614 msg <- control.py:3669 extend_circuit <- control.py:3593 new_circuit <- exitmap.py:512 iter_exit_relays <- exitmap.py:452 run_module <- exitmap.py:315 main
+      queue reader thread: connection.py:400 _recv <- connection.py:435 _recv_bytes <- connection.py:255 recv <- managers.py:831 _callmethod <- eventhandler.py:217 queue_reader
+      stem event thread:   queue.py:199 get <- control.py:663 msg <- control.py:1208 get_info <- control.py:489 wrapped <- control.py:1952 get_server_descriptor <- control.py:489 wrapped
+      stem reader thread:  control.py:862 _close <- socket.py:229 close <- socket.py:292 _recv <- socket.py:474 recv <- control.py:948 _reader_loop
+AT_evt_prompt_wait          HANG (killed after 26s)    probes=0
+      other:               
+      queue reader thread: control.py:614 msg <- control.py:3732 close_circuit <- eventhandler.py:229 queue_reader
+      stem event thread:   queue.py:199 get <- control.py:663 msg <- control.py:3790 attach_stream <- eventhandler.py:123 _attach <- eventhandler.py:94 prepare <- eventhandler.py:343 new_stream
+      stem reader thread:  control.py:862 _close <- socket.py:229 close <- socket.py:292 _recv <- socket.py:474 recv <- control.py:948 _reader_loop
+AT_evt_prompt_iter          HANG (killed after 26s)    probes=0
+      main thread:         control.py:614 msg <- control.py:3669 extend_circuit <- control.py:3593 new_circuit <- exitmap.py:512 iter_exit_relays <- exitmap.py:452 run_module <- exitmap.py:315 main
+      queue reader thread: control.py:614 msg <- control.py:3732 close_circuit <- eventhandler.py:229 queue_reader
+      stem event thread:   queue.py:199 get <- control.py:663 msg <- control.py:3790 attach_stream <- eventhandler.py:123 _attach <- eventhandler.py:94 prepare <- eventhandler.py:343 new_stream
+      stem reader thread:  control.py:862 _close <- socket.py:229 close <- socket.py:292 _recv <- socket.py:474 recv <- control.py:948 _reader_loop
+AT_evt_hang_qr_blocked      HANG (killed after 26s)    probes=0
+      other:               
+      queue reader thread: control.py:614 msg <- control.py:3732 close_circuit <- eventhandler.py:229 queue_reader
+      stem event thread:   queue.py:199 get <- control.py:663 msg <- control.py:3790 attach_stream <- eventhandler.py:123 _attach <- eventhandler.py:94 prepare <- eventhandler.py:343 new_stream
+      stem reader thread:  control.py:862 _close <- socket.py:229 close <- socket.py:292 _recv <- socket.py:474 recv <- control.py:948 _reader_loop
+H4_getinfo_hang_qr_blocked  HANG (killed after 26s)    probes=1
+      other:               
+      queue reader thread: control.py:614 msg <- control.py:3732 close_circuit <- eventhandler.py:229 queue_reader
+      stem event thread:   queue.py:199 get <- control.py:663 msg <- control.py:1208 get_info <- control.py:489 wrapped <- control.py:1952 get_server_descriptor <- control.py:489 wrapped
+      stem reader thread:  control.py:862 _close <- socket.py:229 close <- socket.py:292 _recv <- socket.py:474 recv <- control.py:948 _reader_loop
+CC_qr_prompt                exit 0 after  0.9s         probes=2
+      traceback:           stem.SocketClosed: Received empty socket content.
+GC_qr_prompt                exit 0 after  0.9s         probes=2
+AT_qr_prompt                exit 0 after  0.9s         probes=0
+      traceback:           stem.SocketClosed: Received empty socket content.
+CC_qr_hang_evt_blocked      HANG (killed after 26s)    probes=2
+      other:               
+      queue reader thread: queue.py:199 get <- control.py:663 msg <- control.py:3732 close_circuit <- eventhandler.py:229 queue_reader
+      stem event thread:   control.py:614 msg <- control.py:1208 get_info <- control.py:489 wrapped <- control.py:1952 get_server_descriptor <- control.py:489 wrapped <- eventhandler.py:50 get_relay_desc
+      stem reader thread:  control.py:862 _close <- socket.py:229 close <- socket.py:292 _recv <- socket.py:474 recv <- control.py:948 _reader_loop
+GC_qr_hang_evt_blocked      exit 0 after  0.9s         probes=2
+AT_qr_hang_evt_blocked      HANG (killed after 26s)    probes=0
+      other:               
+      queue reader thread: queue.py:199 get <- control.py:663 msg <- control.py:3790 attach_stream <- eventhandler.py:123 _attach <- eventhandler.py:92 prepare <- eventhandler.py:239 queue_reader
+      stem event thread:   control.py:614 msg <- control.py:1208 get_info <- control.py:489 wrapped <- control.py:1952 get_server_descriptor <- control.py:489 wrapped <- eventhandler.py:50 get_relay_desc
+      stem reader thread:  control.py:862 _close <- socket.py:229 close <- socket.py:292 _recv <- socket.py:474 recv <- control.py:948 _reader_loop
+F_die_creating              HANG (killed after 41s)    probes=3
+      other:               
+      queue reader thread: connection.py:400 _recv <- connection.py:435 _recv_bytes <- connection.py:255 recv <- managers.py:831 _callmethod <- eventhandler.py:217 queue_reader
+G_die_idle                  HANG (killed after 26s)    probes=13
+      other:               
+      queue reader thread: connection.py:400 _recv <- connection.py:435 _recv_bytes <- connection.py:255 recv <- managers.py:831 _callmethod <- eventhandler.py:217 queue_reader
+      queue reader thread: connection.py:400 _recv <- connection.py:435 _recv_bytes <- connection.py:255 recv <- managers.py:831 _callmethod <- eventhandler.py:217 queue_reader
+J_die_modules_running       exit 0 after  3.2s         probes=6
+      traceback:           stem.SocketClosed
+Q_die_at_end                exit 0 after  2.2s         probes=5
+N_fakemod                   exit 0 after  2.2s         probes=5
+N_sockmod                   exit 0 after  1.9s         probes=5
+N_sockmod_late              exit 0 after  2.1s         probes=5
+N_failed                    exit 0 after  3.2s         probes=6
+N_two_modules               exit 0 after  5.7s         probes=13
+N_three_modules             HANG (killed after 61s)    probes=31
+      other:               
+      queue reader thread: connection.py:400 _recv <- connection.py:435 _recv_bytes <- connection.py:255 recv <- managers.py:831 _callmethod <- eventhandler.py:217 queue_reader
+      queue reader thread: connection.py:400 _recv <- connection.py:435 _recv_bytes <- connection.py:255 recv <- managers.py:831 _callmethod <- eventhandler.py:217 queue_reader
+      queue reader thread: connection.py:400 _recv <- connection.py:435 _recv_bytes <- connection.py:255 recv <- managers.py:831 _callmethod <- eventhandler.py:217 queue_reader
+      stem event thread:   control.py:993 _event_loop
+      stem reader thread:  socket.py:723 readinto <- socket.py:676 recv_message <- socket.py:474 <lambda> <- socket.py:274 _recv <- socket.py:474 recv <- control.py:948 _reader_loop
+N_nodesc                    HANG (killed after 41s)    probes=7
+      other:               
+      queue reader thread: connection.py:400 _recv <- connection.py:435 _recv_bytes <- connection.py:255 recv <- managers.py:831 _callmethod <- eventhandler.py:217 queue_reader
+      stem event thread:   control.py:993 _event_loop
+      stem reader thread:  socket.py:723 readinto <- socket.py:676 recv_message <- socket.py:474 <lambda> <- socket.py:274 _recv <- socket.py:474 recv <- control.py:948 _reader_loop
+N_reject                    exit 0 after  3.2s         probes=6
+N_zero_exits                exit 0 after  0.3s         probes=0
+N_one_exit                  HANG (killed after 41s)    probes=4
+      other:               
+      queue reader thread: connection.py:400 _recv <- connection.py:435 _recv_bytes <- connection.py:255 recv <- managers.py:831 _callmethod <- eventhandler.py:217 queue_reader
+      queue reader thread: connection.py:400 _recv <- connection.py:435 _recv_bytes <- connection.py:255 recv <- managers.py:831 _callmethod <- eventhandler.py:217 queue_reader
+      stem event thread:   control.py:993 _event_loop
+      stem reader thread:  socket.py:723 readinto <- socket.py:676 recv_message <- socket.py:474 <lambda> <- socket.py:274 _recv <- socket.py:474 recv <- control.py:948 _reader_loop
+N_firsthop                  exit 0 after  0.3s         probes=0
+N_exitfile                  exit 0 after  0.2s         probes=0
+N_setupexc                  exit 0 after  0.3s         probes=0
+N_badmodule                 exit 0 after  2.3s         probes=5
+X_gap_sockmod               exit 0 after 28.7s         probes=5
+X_one_exit_one_module       exit 0 after  0.9s         probes=1
+X_one_exit_slow             exit 0 after  6.4s         probes=1
+B_stuck                     HANG (killed after 26s)    probes=9 warnings=0 teardown=0
+      other:               
+      queue reader thread: connection.py:400 _recv <- connection.py:435 _recv_bytes <- connection.py:255 recv <- managers.py:831 _callmethod <- eventhandler.py:217 queue_reader
+      stem event thread:   control.py:993 _event_loop
+      stem reader thread:  socket.py:723 readinto <- socket.py:676 recv_message <- socket.py:474 <lambda> <- socket.py:274 _recv <- socket.py:474 recv <- control.py:948 _reader_loop
+B_stuck_failed              exit 0 after  3.4s         probes=6 warnings=0 teardown=1
+B_killed                    HANG (killed after 26s)    probes=9 warnings=0 teardown=0
+      other:               
+      queue reader thread: connection.py:400 _recv <- connection.py:435 _recv_bytes <- connection.py:255 recv <- managers.py:831 _callmethod <- eventhandler.py:217 queue_reader
+      stem event thread:   control.py:993 _event_loop
+      stem reader thread:  socket.py:723 readinto <- socket.py:676 recv_message <- socket.py:474 <lambda> <- socket.py:274 _recv <- socket.py:474 recv <- control.py:948 _reader_loop
+B_lost_circuit              HANG (killed after 26s)    probes=9 warnings=0 teardown=0
+      other:               
+      queue reader thread: connection.py:400 _recv <- connection.py:435 _recv_bytes <- connection.py:255 recv <- managers.py:831 _callmethod <- eventhandler.py:217 queue_reader
+      stem event thread:   control.py:993 _event_loop
+      stem reader thread:  socket.py:723 readinto <- socket.py:676 recv_message <- socket.py:474 <lambda> <- socket.py:274 _recv <- socket.py:474 recv <- control.py:948 _reader_loop
+B_chatty                    exit 0 after 19.0s         probes=5 warnings=0 teardown=1
+B_silent                    exit 0 after 13.0s         probes=5 warnings=0 teardown=1
+B_silent_chatty             exit 0 after 19.3s         probes=5 warnings=0 teardown=1
+B_build_delay               exit 0 after 10.5s         probes=2 warnings=0 teardown=1
+B_two_modules               HANG (killed after 41s)    probes=30 warnings=0 teardown=0
+      probes:              boundmod 19, fakemod2 11
+      other:               
+      queue reader thread: connection.py:400 _recv <- connection.py:435 _recv_bytes <- connection.py:255 recv <- managers.py:831 _callmethod <- eventhandler.py:217 queue_reader
+      queue reader thread: connection.py:400 _recv <- connection.py:435 _recv_bytes <- connection.py:255 recv <- managers.py:831 _callmethod <- eventhandler.py:217 queue_reader
+      stem event thread:   control.py:993 _event_loop
+      stem reader thread:  socket.py:723 readinto <- socket.py:676 recv_message <- socket.py:474 <lambda> <- socket.py:274 _recv <- socket.py:474 recv <- control.py:948 _reader_loop
+B_two_modules_failed        HANG (killed after 41s)    probes=28 warnings=0 teardown=0
+      probes:              boundmod 17, fakemod2 11
+      other:               
+      queue reader thread: connection.py:400 _recv <- connection.py:435 _recv_bytes <- connection.py:255 recv <- managers.py:831 _callmethod <- eventhandler.py:217 queue_reader
+      queue reader thread: connection.py:400 _recv <- connection.py:435 _recv_bytes <- connection.py:255 recv <- managers.py:831 _callmethod <- eventhandler.py:217 queue_reader
+      stem event thread:   control.py:993 _event_loop
+      stem reader thread:  socket.py:723 readinto <- socket.py:676 recv_message <- socket.py:474 <lambda> <- socket.py:274 _recv <- socket.py:474 recv <- control.py:948 _reader_loop
+summary: 44 scenarios, 25 exits, 19 hangs (H_die_in_getinfo, H2_die_in_getinfo_wait, H3_getinfo_prompt_iter, AT_evt_prompt_wait, AT_evt_prompt_iter, AT_evt_hang_qr_blocked, H4_getinfo_hang_qr_blocked, CC_qr_hang_evt_blocked, AT_qr_hang_evt_blocked, F_die_creating, G_die_idle, N_three_modules, N_nodesc, N_one_exit, B_stuck, B_killed, B_lost_circuit, B_two_modules, B_two_modules_failed)

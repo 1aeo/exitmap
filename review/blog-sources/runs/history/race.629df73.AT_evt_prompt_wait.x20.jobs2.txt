@@ -1,0 +1,28 @@
+exitmap: <work>/blog-work/bundle-builder/trees/t-629df73
+stem:    1.8.2 in <work>/blog-work/rerun/venv313/lib/python3.13/site-packages/stem
+python:  3.13.18, <work>/blog-work/rerun/venv313/bin/python
+AT_evt_prompt_wait          exit 0 after  0.7s         probes=0
+AT_evt_prompt_wait          HANG (killed after 26s)    probes=0
+      other:               
+      queue reader thread: control.py:614 msg <- control.py:1208 get_info <- control.py:489 wrapped <- control.py:3564 get_circuits <- control.py:489 wrapped <- control.py:3543 get_circuit
+      stem event thread:   queue.py:199 get <- control.py:663 msg <- control.py:3790 attach_stream <- eventhandler.py:125 _attach <- eventhandler.py:93 prepare <- eventhandler.py:397 new_stream
+      stem reader thread:  control.py:862 _close <- socket.py:229 close <- socket.py:292 _recv <- socket.py:474 recv <- control.py:948 _reader_loop
+AT_evt_prompt_wait          exit 0 after  0.7s         probes=0
+AT_evt_prompt_wait          exit 0 after  0.7s         probes=0
+AT_evt_prompt_wait          exit 0 after  0.7s         probes=0
+AT_evt_prompt_wait          exit 0 after  0.7s         probes=0
+AT_evt_prompt_wait          exit 0 after  0.7s         probes=0
+AT_evt_prompt_wait          exit 0 after  0.7s         probes=0
+AT_evt_prompt_wait          exit 0 after  0.7s         probes=0
+AT_evt_prompt_wait          exit 0 after  0.7s         probes=0
+AT_evt_prompt_wait          exit 0 after  0.7s         probes=0
+AT_evt_prompt_wait          exit 0 after  0.7s         probes=0
+AT_evt_prompt_wait          exit 0 after  0.7s         probes=0
+AT_evt_prompt_wait          exit 0 after  0.7s         probes=0
+AT_evt_prompt_wait          exit 0 after  0.7s         probes=0
+AT_evt_prompt_wait          exit 0 after  0.7s         probes=0
+AT_evt_prompt_wait          exit 0 after  0.6s         probes=0
+AT_evt_prompt_wait          exit 0 after  0.6s         probes=0
+AT_evt_prompt_wait          exit 0 after  0.6s         probes=0
+AT_evt_prompt_wait          exit 0 after  0.7s         probes=0
+summary: 20 scenarios, 19 exits, 1 hang (AT_evt_prompt_wait)

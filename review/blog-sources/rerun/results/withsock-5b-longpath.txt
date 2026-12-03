@@ -1,0 +1,3 @@
+# withsock.py 5b with a scratch directory inside a long path (socket path 126 bytes); 2026-12-02 (UTC), tor 0.4.9.11
+    raise OSError('Process terminated: %s' % last_problem)
+OSError: Process terminated: Failed to bind one of the listener ports.

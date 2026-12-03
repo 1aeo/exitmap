@@ -1,0 +1,9 @@
+exitmap: <work>/blog-work/bundle-builder/trees/t-6e6e3e24
+stem:    1.8.2 in <work>/blog-work/rerun/venv313/lib/python3.13/site-packages/stem
+python:  3.13.18, <work>/blog-work/rerun/venv313/bin/python
+gk:      time.sleep(5) inserted before attach_stream() in the copy of src/eventhandler.py
+GK_steps                    HANG (killed after 31s)    probes=0
+      main thread:         control.py:3253 remove_event_listener <- eventhandler.py:344 shutdown <- exitmap.py:490 run_module <- exitmap.py:337 main <- exitmap:39 main <- exitmap:54 <module>
+      stem event thread:   socket.py:240 _send <- socket.py:460 send <- control.py:662 msg <- control.py:3790 attach_stream <- eventhandler.py:131 _attach <- eventhandler.py:99 prepare
+      stem reader thread:  control.py:862 _close <- socket.py:229 close <- socket.py:292 _recv <- socket.py:474 recv <- control.py:948 _reader_loop
+summary: 1 scenario, 0 exits, 1 hang (GK_steps)

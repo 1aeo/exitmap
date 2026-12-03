@@ -1,0 +1,12 @@
+# tox on a git archive of upstream main 477f2da5, 2026-12-02 (UTC), Ubuntu 24.04.5, tox 4.67.19 in a Python 3.13.18 venv
+# command: tox --workdir ../toxwork -e py313,py314,flake8   (run in the extracted tree)
+# packages in both test envs: stem==1.8.2 PySocks==1.7.1 pytest==9.2.0 pytest-cov==7.1.0 dnspython==2.9.2; flake8==7.5.0; py314 is Python 3.14.6
+py313: commands[0]> python -m pytest .
+======================== 34 passed, 1 warning in 31.75s ========================
+py314: commands[0]> python -m pytest .
+======================== 34 passed, 1 warning in 22.47s ========================
+flake8: commands[0]> flake8 .
+  py313: OK (37.77=setup[5.25]+cmd[32.52] seconds)
+  py314: OK (26.59=setup[3.27]+cmd[23.32] seconds)
+  flake8: OK (1.03=setup[0.82]+cmd[0.21] seconds)
+  congratulations :) (65.42 seconds)

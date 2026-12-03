@@ -1,0 +1,37 @@
+exitmap tree: <work>/wt-477f2da5
+python 3.13.18, PySocks 1.7.1, start method fork
+'_proxy_negotiators' in socks.socksocket.__dict__: True
+p_socket_6: Six socket.socket() connections in one run_python_over_tor() call.
+  connection 1                         wrappers before: 0  messages: 1  source ports: [34852]
+  connection 2                         wrappers before: 1  messages: 2  source ports: [34868]
+  connection 3                         wrappers before: 2  messages: 3  source ports: [34880]
+  connection 4                         wrappers before: 3  messages: 4  source ports: [34886]
+  connection 5                         wrappers before: 4  messages: 5  source ports: [34896]
+  connection 6                         wrappers before: 5  messages: 6  source ports: [34902]
+p_calls_6: Six run_python_over_tor() calls, one connection each (#46, way 1).
+  call 1: urlopen                      wrappers before: 0  messages: 1  source ports: [34910]
+  call 2: urlopen                      wrappers before: 1  messages: 2  source ports: [34916]
+  call 3: urlopen                      wrappers before: 2  messages: 3  source ports: [34928]
+  call 4: urlopen                      wrappers before: 3  messages: 4  source ports: [34940]
+  call 5: urlopen                      wrappers before: 4  messages: 5  source ports: [34950]
+  call 6: urlopen                      wrappers before: 5  messages: 6  source ports: [34954]
+p_loop_6: One run_python_over_tor() call looping over urlopen() (#46, way 2).
+  urlopen 1                            wrappers before: 0  messages: 1  source ports: [34964]
+  urlopen 2                            wrappers before: 1  messages: 2  source ports: [34976]
+  urlopen 3                            wrappers before: 2  messages: 3  source ports: [34978]
+  urlopen 4                            wrappers before: 3  messages: 4  source ports: [34980]
+  urlopen 5                            wrappers before: 4  messages: 5  source ports: [34984]
+  urlopen 6                            wrappers before: 5  messages: 6  source ports: [34996]
+p_redirects: urlopen() of a URL that redirects twice: three connections.
+  urlopen /hops/2 (two redirects)      wrappers before: 0  messages: 6  source ports: [35006, 35012, 35018]
+  urlopen / afterwards                 wrappers before: 3  messages: 4  source ports: [35034]
+p_httpclient: http.client: three requests on one keep-alive connection, then a
+  HTTPConnection 1, three requests     wrappers before: 0  messages: 1  source ports: [35044]
+  HTTPConnection 2, one request        wrappers before: 1  messages: 2  source ports: [35048]
+p_resolve_then_connect: Two resolve() calls (as dnsresolution does), then two connections,
+  resolve 1                            wrappers before: 0  messages: 1  source ports: [35056]
+  resolve 2                            wrappers before: 1  messages: 1  source ports: [35058]
+  connect after 2 resolves             wrappers before: 2  messages: 3  source ports: [35070]
+  socket created, never connected      wrappers before: 3  messages: 0  source ports: []
+  connect after that                   wrappers before: 4  messages: 5  source ports: [35082]
+wrappers in this (parent) process at the end: 0

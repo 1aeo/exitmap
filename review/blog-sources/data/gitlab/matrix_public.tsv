@@ -1,0 +1,18 @@
+scenario	d02f923 (upstream main, 2026-11-28)	+ !62	+ !62 + !63	+ !62 + !63 + stem fix
+H_die_in_getinfo	hang	hang	hang	exit 0 after 2.2s
+H2_die_in_getinfo_wait	hang	exit 0 after 1.4s	exit 0 after 1.4s	exit 0 after 1.5s
+H3_getinfo_prompt_iter	hang	exit 0 after 0.8s	exit 0 after 0.8s	exit 0 after 0.9s
+AT_evt_prompt_wait	hang	exit 0 after 0.7s	exit 0 after 0.7s	exit 0 after 0.8s
+AT_evt_prompt_iter	hang	exit 0 after 0.8s	exit 0 after 0.8s	exit 0 after 0.9s
+AT_evt_hang_qr_blocked	hang	hang	exit 0 after 7.4s	exit 0 after 2.8s
+H4_getinfo_hang_qr_blocked	hang	hang	exit 0 after 7.4s	exit 0 after 2.7s
+CC_qr_prompt	exit 0 after 0.8s	exit 0 after 0.8s	exit 0 after 0.8s	exit 0 after 0.9s
+GC_qr_prompt	exit 0 after 0.8s	exit 0 after 0.8s	exit 0 after 0.8s	exit 0 after 0.9s
+AT_qr_prompt	exit 0 after 0.9s	exit 0 after 0.9s	exit 0 after 0.9s	exit 0 after 1.0s
+CC_qr_hang_evt_blocked	hang	hang	exit 0 after 7.4s	exit 0 after 2.9s
+GC_qr_hang_evt_blocked	hang	hang	exit 0 after 7.4s	exit 0 after 2.9s
+AT_qr_hang_evt_blocked	hang	hang	exit 0 after 7.4s	exit 0 after 3.0s
+F_die_creating	exit 0 after 9.3s	exit 0 after 2.3s	exit 0 after 2.3s	exit 0 after 2.4s
+G_die_idle	hang	exit 0 after 4.5s	exit 0 after 4.5s	exit 0 after 4.6s
+J_die_modules_running	exit 0 after 3.2s	exit 0 after 2.0s	exit 0 after 2.0s	exit 0 after 2.0s
+Q_die_at_end	exit 0 after 2.2s	exit 0 after 2.2s	exit 0 after 2.2s	exit 0 after 2.3s

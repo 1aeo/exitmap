@@ -1,0 +1,16 @@
+exitmap: <work>/plan/work-fix/trees/P
+stem:    1.8.3 in <work>/stem/final/stem
+python:  3.13.18, <work>/venv/bin/python
+files:   <work>/plan/work-fix/runs/emu/k-P.sfix.y5.r2
+limit:   IDLE_TIMEOUT = 5 instead of 600 in the copy of src/eventhandler.py
+Y_instant                   exit 0 after  1.3s         probes=8 warnings=0 teardown=0
+Y_instant_551               exit 0 after  1.2s         probes=7 warnings=0 teardown=0
+Y_instant_two_modules       exit 0 after  2.2s         probes=18 warnings=0 teardown=0
+      probes:              fakemod 9, fakemod2 9
+Y_late_last_circuit         exit 0 after  9.1s         probes=8 warnings=1 teardown=1
+      warning:             No message on the IPC queue for 5 seconds.  No longer waiting for 1 circuit(s) and 0 module process(es).
+Y_term_ignored              exit 0 after 12.5s         probes=4 warnings=1 teardown=1
+      warning:             No message on the IPC queue for 5 seconds.  No longer waiting for 0 circuit(s) and 1 module process(es).
+X_reader_dies               exit 1 after  1.7s         probes=0 warnings=0 teardown=1
+X_reader_dies_long          exit 1 after  2.4s         probes=0 warnings=0 teardown=1
+summary: 7 scenarios, 7 exits, 0 hangs

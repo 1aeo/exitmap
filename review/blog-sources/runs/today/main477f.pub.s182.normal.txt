@@ -1,0 +1,20 @@
+exitmap: <local path>
+stem:    1.8.2 in <local path>
+python:  3.13.18, <local path>
+files:   <local path>
+N_fakemod                   exit 0 after  2.2s         probes=5
+N_sockmod                   exit 0 after  1.9s         probes=5
+N_sockmod_late              exit 0 after  2.1s         probes=5
+N_failed                    exit 0 after  3.2s         probes=6
+N_two_modules               exit 0 after  6.4s         probes=14
+N_three_modules             exit 0 after  4.4s         probes=13
+N_nodesc                    exit 0 after  3.2s         probes=7
+N_reject                    exit 0 after  3.2s         probes=6
+N_zero_exits                exit 0 after  0.3s         probes=0
+N_one_exit                  exit 0 after  1.7s         probes=2
+N_firsthop                  exit 1 after  0.2s         probes=0
+N_exitfile                  exit 1 after  0.2s         probes=0
+N_setupexc                  exit 1 after  0.2s         probes=0
+      traceback:           RuntimeError: setup failed
+N_badmodule                 exit 0 after  2.1s         probes=5
+summary: 14 scenarios, 14 exits, 0 hangs

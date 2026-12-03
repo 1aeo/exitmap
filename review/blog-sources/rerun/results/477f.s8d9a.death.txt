@@ -1,0 +1,22 @@
+exitmap: <work>/wt-477f2da5
+stem:    1.8.3 in <work>/stem/stem
+python:  3.13.18, <work>/venv313/bin/python
+files:   <work>/runs/k-477f.s8d9a.death
+H_die_in_getinfo            exit 1 after  2.1s         probes=0
+H2_die_in_getinfo_wait      exit 1 after  1.4s         probes=0
+H3_getinfo_prompt_iter      exit 1 after  0.8s         probes=0
+AT_evt_prompt_wait          exit 1 after  0.7s         probes=0
+AT_evt_prompt_iter          exit 1 after  0.8s         probes=0
+AT_evt_hang_qr_blocked      exit 1 after  2.7s         probes=0
+H4_getinfo_hang_qr_blocked  exit 1 after  2.6s         probes=1
+CC_qr_prompt                exit 1 after  0.8s         probes=1
+GC_qr_prompt                exit 1 after  0.8s         probes=1
+AT_qr_prompt                exit 1 after  0.9s         probes=0
+CC_qr_hang_evt_blocked      exit 1 after  2.8s         probes=2
+GC_qr_hang_evt_blocked      exit 1 after  2.8s         probes=2
+AT_qr_hang_evt_blocked      exit 1 after  2.9s         probes=0
+F_die_creating              exit 1 after  2.3s         probes=3
+G_die_idle                  exit 1 after  4.5s         probes=3
+J_die_modules_running       exit 1 after  2.0s         probes=1
+Q_die_at_end                exit 1 after  2.2s         probes=5
+summary: 17 scenarios, 17 exits, 0 hangs

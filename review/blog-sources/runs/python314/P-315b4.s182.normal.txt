@@ -1,0 +1,25 @@
+exitmap: <work>/upstream-1201/emu/trees/P
+stem:    1.8.2 in <work>/upstream-1201/venv315/lib/python3.15/site-packages/stem
+python:  3.15.0b4, <work>/upstream-1201/venv315/bin/python
+files:   <work>/upstream-1201/emu/k-P.py315.normal
+N_fakemod                   exit 0 after  2.1s         probes=5
+N_sockmod                   exit 0 after  1.9s         probes=5
+N_sockmod_late              exit 0 after  2.1s         probes=5
+N_failed                    exit 0 after  3.7s         probes=8
+N_two_modules               exit 0 after  7.1s         probes=17
+N_three_modules             exit 0 after  4.6s         probes=14
+N_nodesc                    exit 0 after  3.7s         probes=7
+N_reject                    exit 0 after  3.7s         probes=8
+N_zero_exits                exit 0 after  0.3s         probes=0
+N_one_exit                  exit 0 after  1.7s         probes=2
+N_firsthop                  exit 1 after  0.2s         probes=0
+N_exitfile                  exit 1 after  0.2s         probes=0
+N_setupexc                  exit 1 after  0.2s         probes=0
+      traceback:           RuntimeError: setup failed
+N_badmodule                 exit 1 after  2.1s         probes=5
+X_gap_sockmod               exit 0 after 28.6s         probes=5
+X_one_exit_one_module       exit 0 after  1.0s         probes=1
+X_one_exit_slow             exit 0 after  6.5s         probes=1
+X_setup_state               exit 0 after  1.7s         probes=5 warnings=0 teardown=0
+X_setup_state_dest          exit 0 after  1.7s         probes=5 warnings=0 teardown=0
+summary: 19 scenarios, 19 exits, 0 hangs

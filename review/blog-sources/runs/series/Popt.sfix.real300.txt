@@ -1,0 +1,7 @@
+exitmap: <work>/plan/work-fix/trees/Popt
+stem:    1.8.3 in <work>/stem/final/stem
+python:  3.13.18, <work>/venv/bin/python
+files:   <work>/plan/work-fix/runs/emu/k-Popt.sfix.real300
+X_slow_last_400_opt300      exit 0 after 302.6s        probes=4 warnings=1 teardown=1
+      warning:             No message on the IPC queue for 300 seconds.  No longer waiting for 1 circuit(s) and 0 module process(es).
+summary: 1 scenario, 1 exit, 0 hangs

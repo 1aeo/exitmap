@@ -1,0 +1,24 @@
+exitmap: <work>/blog-work/verify-acc/trees/t-629df73
+stem:    1.8.2 in <work>/blog-work/verify-acc/venv/lib/python3.13/site-packages/stem
+python:  3.13.18, <work>/blog-work/verify-acc/venv/bin/python
+AT_evt_prompt_wait          exit 0 after  0.7s         probes=0
+AT_evt_prompt_wait          exit 0 after  0.7s         probes=0
+AT_evt_prompt_wait          exit 0 after  0.7s         probes=0
+AT_evt_prompt_wait          exit 0 after  0.7s         probes=0
+AT_evt_prompt_wait          exit 0 after  0.7s         probes=0
+AT_evt_prompt_wait          exit 0 after  0.8s         probes=0
+AT_evt_prompt_wait          exit 0 after  0.7s         probes=0
+AT_evt_prompt_wait          exit 0 after  0.7s         probes=0
+AT_evt_prompt_wait          exit 0 after  0.7s         probes=0
+AT_evt_prompt_wait          exit 0 after  0.7s         probes=0
+AT_evt_prompt_wait          exit 0 after  0.8s         probes=0
+AT_evt_prompt_wait          exit 0 after  0.7s         probes=0
+AT_evt_prompt_wait          exit 0 after  0.7s         probes=0
+AT_evt_prompt_wait          exit 0 after  0.7s         probes=0
+AT_evt_prompt_wait          exit 0 after  0.7s         probes=0
+AT_evt_prompt_wait          exit 0 after  0.7s         probes=0
+AT_evt_prompt_wait          exit 0 after  0.7s         probes=0
+AT_evt_prompt_wait          exit 0 after  0.7s         probes=0
+AT_evt_prompt_wait          exit 0 after  0.7s         probes=0
+AT_evt_prompt_wait          exit 0 after  0.7s         probes=0
+summary: 20 scenarios, 20 exits, 0 hangs

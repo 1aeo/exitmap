@@ -189,7 +189,7 @@ current stem all of these block anyway. exitmap does not reconnect.
 1. **Submit it?** Done on 2026-11-28 (stem#11, stem!11). The mr03 issue
    draft now refers to it as `stem#11`. A merged fix reaches
    a scan only when stem is installed from `maint`: pip still installs 1.8.2,
-   the 1.8.3 tag is not on PyPI. gk wrote in January that his exitmap scans
+   the 1.8.3 tag is not on PyPI. gk wrote in January that their exitmap scans
    used a patched stem checkout. The texts do not ask for a release; say so
    if you want one, and install stem from `maint` for your own scans.
 2. **Keep the test?** I recommend yes. It runs in stem's CI against a real
@@ -206,7 +206,7 @@ current stem all of these block anyway. exitmap does not reconnect.
    No maintainer asked for a clean identity on GitLab: when !4 still carried
    the Cursor identity, gk asked whether the patch is under LGPLv3 or a
    compatible licence, you said yes, and you then changed the identity
-   yourself. He may ask again. If you want to save that round trip, add one
+   yourself. They may ask again. If you want to save that round trip, add one
    line of your own at the end of the merge request, for example "As with
    !4, I provide this patch under the LGPLv3, the licence of stem." Whether
    to mention the tooling is your call; the texts do not.

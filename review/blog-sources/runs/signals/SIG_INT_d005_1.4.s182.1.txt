@@ -1,0 +1,10 @@
+command: sig_run_stem.py --exitmap <work>/plan/work-fix/trees/P  --module boundmod --signal INT --target group --at 1.4 --scenario {"desc_delay": 0.05}
+python 3.13.18, stem 1.8.2 in <work>/venv/lib/python3.13/site-packages/stem
+group before signal: 6 processes
+signal INT to group at 1.4s: exit 1 after 1.5s
+signal sent at 1.40s; ended 0.06s after the signal
+probes=0 teardown=1 stats_line=1 gave_up=0 tor_dir_removed=True
+did_not_terminate=0 killing=0 terminating=4
+left in the group after exit (+1.5 s): 0
+last traceback: None
+KeyboardInterrupt tracebacks in output: 0

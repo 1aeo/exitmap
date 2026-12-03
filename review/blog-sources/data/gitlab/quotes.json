@@ -1,0 +1,1058 @@
+[
+ {
+  "id": "Q01",
+  "speaker": "gk",
+  "role": "exitmap/stem maintainer",
+  "when_utc": "2025-11-10T16:11:40.066Z",
+  "where": "#61",
+  "link": "https://gitlab.torproject.org/tpo/network-health/exitmap/-/issues/61",
+  "topic": "#61 symptom",
+  "context": "gk opens #61",
+  "excerpts": [
+   "For some time now we don't get our weekly reports sent to the mailing list anymore. On 2025-10-27 we got a success mail but nothing afterwards.",
+   "So, it's spotty."
+  ],
+  "excerpt_is_whole_text": false
+ },
+ {
+  "id": "Q02",
+  "speaker": "gk",
+  "role": "exitmap/stem maintainer",
+  "when_utc": "2025-11-11T09:23:27.176Z",
+  "where": "#61",
+  "link": "https://gitlab.torproject.org/tpo/network-health/exitmap/-/issues/61#note_3286041",
+  "topic": "#61 symptom",
+  "context": "gk on scans that sometimes ended",
+  "excerpts": [
+   "so there might be cases where the scripts getting killed/un-wedging themselves so that our bash script can finish and sent mail out."
+  ],
+  "excerpt_is_whole_text": false
+ },
+ {
+  "id": "Q03",
+  "speaker": "gk",
+  "role": "exitmap/stem maintainer",
+  "when_utc": "2025-11-11T11:06:45.226Z",
+  "where": "#61",
+  "link": "https://gitlab.torproject.org/tpo/network-health/exitmap/-/issues/61#note_3286079",
+  "topic": "#61 diagnosis",
+  "context": "gk reads the queue reader code",
+  "excerpts": [
+   "so I guess we get stuck in `stem`'s `self.controller.close_circuit(circ_id)`."
+  ],
+  "excerpt_is_whole_text": false
+ },
+ {
+  "id": "Q04",
+  "speaker": "gk",
+  "role": "exitmap/stem maintainer",
+  "when_utc": "2025-11-11T13:08:05.485Z",
+  "where": "#61",
+  "link": "https://gitlab.torproject.org/tpo/network-health/exitmap/-/issues/61#note_3286146",
+  "topic": "#61 diagnosis",
+  "context": "gk rules out the mail pipeline",
+  "excerpts": [
+   "So, whatever issue we have here is an `exitmap`/`stem` one."
+  ],
+  "excerpt_is_whole_text": false
+ },
+ {
+  "id": "Q05",
+  "speaker": "gk",
+  "role": "exitmap/stem maintainer",
+  "when_utc": "2025-11-20T12:14:20.301Z",
+  "where": "#61",
+  "link": "https://gitlab.torproject.org/tpo/network-health/exitmap/-/issues/61#note_3290488",
+  "topic": "#61 diagnosis",
+  "context": "gk instruments stem",
+  "excerpts": [
+   "I am now using a custom, instrumented `stem` to check whether we got stuck somewhere in `close_circuit()`."
+  ],
+  "excerpt_is_whole_text": false
+ },
+ {
+  "id": "Q06",
+  "speaker": "gk",
+  "role": "exitmap/stem maintainer",
+  "when_utc": "2026-01-15T16:20:44.798Z",
+  "where": "#61",
+  "link": "https://gitlab.torproject.org/tpo/network-health/exitmap/-/issues/61#note_3326414",
+  "topic": "#61 diagnosis",
+  "context": "gk's instrumented stem points to the spot (2025-12-22 log)",
+  "excerpts": [
+   "Indeed we get stuck there it seems:"
+  ],
+  "excerpt_is_whole_text": false
+ },
+ {
+  "id": "Q07",
+  "speaker": "gk",
+  "role": "exitmap/stem maintainer",
+  "when_utc": "2026-01-26T15:01:12.343Z",
+  "where": "#61",
+  "link": "https://gitlab.torproject.org/tpo/network-health/exitmap/-/issues/61#note_3330817",
+  "topic": "#61 diagnosis",
+  "context": "gk suspects Tor dying as the trigger",
+  "excerpts": [
+   "I think what happens is Tor dying on us and the controller channel getting dysfunctional but `exitmap`/`stem` is not dealing with that scenario properly but just keeps hanging."
+  ],
+  "excerpt_is_whole_text": false
+ },
+ {
+  "id": "Q08",
+  "speaker": "gk",
+  "role": "exitmap/stem maintainer",
+  "when_utc": "2026-01-26T15:05:06.509Z",
+  "where": "#61",
+  "link": "https://gitlab.torproject.org/tpo/network-health/exitmap/-/issues/61#note_3330821",
+  "topic": "#61 workaround idea",
+  "context": "gk proposes the is_alive() check",
+  "excerpts": [
+   "I think we can work around that by checking `is_alive()` before sending our commands to the controller.",
+   "I wonder, though, why Tor is dying here way more often than it used to be in the past when running the DNS resolution check..."
+  ],
+  "excerpt_is_whole_text": false
+ },
+ {
+  "id": "Q09",
+  "speaker": "gk",
+  "role": "exitmap/stem maintainer",
+  "when_utc": "2026-01-26T15:33:32.879Z",
+  "where": "#61",
+  "link": "https://gitlab.torproject.org/tpo/network-health/exitmap/-/issues/61#note_3330854",
+  "topic": "#61 reproduction",
+  "context": "gk's steps to reproduce (one exit, a 5 s sleep, kill Tor)",
+  "excerpts": [
+   "which gives you 5s to kill the `exitmap`-started Tor process by hand while `exitmap` is waiting to attach the stream to the ciruit.",
+   "5. Result: `exitmap` is not closing down but hangs..."
+  ],
+  "excerpt_is_whole_text": false
+ },
+ {
+  "id": "Q10",
+  "speaker": "juga",
+  "role": "exitmap/stem maintainer",
+  "when_utc": "2026-01-27T13:36:14.856Z",
+  "where": "#61",
+  "link": "https://gitlab.torproject.org/tpo/network-health/exitmap/-/issues/61#note_3331360",
+  "topic": "#61 framing",
+  "context": "juga splits #61 in two",
+  "excerpts": [
+   "So, this issue is 2: \n1. tor dies\n2. exitmap was just hanging when that happen\n\n!33 should solve 2."
+  ],
+  "excerpt_is_whole_text": false
+ },
+ {
+  "id": "Q11",
+  "speaker": "gk",
+  "role": "exitmap/stem maintainer",
+  "when_utc": "2026-01-29T16:29:03.877Z",
+  "where": "#61",
+  "link": "https://gitlab.torproject.org/tpo/network-health/exitmap/-/issues/61#note_3333810",
+  "topic": "Tor side",
+  "context": "gk links the underlying Tor issue (not publicly readable on 2026-12-02)",
+  "excerpts": [
+   "FWIW, I \"reproduced\" the underlying tor issue and filed https://gitlab.torproject.org/tpo/core/tor/-/issues/41204 accordingly."
+  ],
+  "excerpt_is_whole_text": true
+ },
+ {
+  "id": "Q12",
+  "speaker": "juga",
+  "role": "exitmap/stem maintainer",
+  "when_utc": "2026-01-27T13:33:46.781Z",
+  "where": "!33",
+  "link": "https://gitlab.torproject.org/tpo/network-health/exitmap/-/merge_requests/33#note_3331355",
+  "topic": "!33 design",
+  "context": "juga on the key line of !33",
+  "excerpts": [
+   "The important part is the `break` inside `while True`, so that the process doesn't freeze."
+  ],
+  "excerpt_is_whole_text": false
+ },
+ {
+  "id": "Q13",
+  "speaker": "juga",
+  "role": "exitmap/stem maintainer",
+  "when_utc": "2026-01-27T13:40:06.556Z",
+  "where": "!33",
+  "link": "https://gitlab.torproject.org/tpo/network-health/exitmap/-/merge_requests/33#note_3331368",
+  "topic": "threading mysteries",
+  "context": "juga on why exceptions never showed",
+  "excerpts": [
+   "Ah, what i didn't figure out is why the exceptions you added in your patch weren't being printed, and now instead detecting the controller is not alive before works. Threading mysteries... ;)"
+  ],
+  "excerpt_is_whole_text": true
+ },
+ {
+  "id": "Q14",
+  "speaker": "gk",
+  "role": "exitmap/stem maintainer",
+  "when_utc": "2026-01-28T07:40:01.486Z",
+  "where": "!33",
+  "link": "https://gitlab.torproject.org/tpo/network-health/exitmap/-/merge_requests/33#note_3332546",
+  "topic": "!33 scope",
+  "context": "gk asks whether !33 can close #61",
+  "excerpts": [
+   "For the commit message: do you expect other parts done for #61? If not, then I think we can just close the ticket with this patch and move on with our lives."
+  ],
+  "excerpt_is_whole_text": false
+ },
+ {
+  "id": "Q15",
+  "speaker": "gk",
+  "role": "exitmap/stem maintainer",
+  "when_utc": "2026-01-28T08:46:02.087Z",
+  "where": "!33",
+  "link": "https://gitlab.torproject.org/tpo/network-health/exitmap/-/merge_requests/33#note_3332573",
+  "topic": "arti / crutch",
+  "context": "gk on an aliveness check as a crutch for now",
+  "excerpts": [
+   "Yeah, I was interested in solving those mysteries but realized that this would be harder than expected. :) Given that exitmap + stem is not the future as we move to arti I thought just checking for aliveness might be a sufficient crutch at this point..."
+  ],
+  "excerpt_is_whole_text": true
+ },
+ {
+  "id": "Q16",
+  "speaker": "gk",
+  "role": "exitmap/stem maintainer",
+  "when_utc": "2026-01-15T16:21:58.073Z",
+  "where": "#62",
+  "link": "https://gitlab.torproject.org/tpo/network-health/exitmap/-/issues/62#note_3326420",
+  "topic": "instrumented stem",
+  "context": "gk closes #62",
+  "excerpts": [
+   "That's a bit embarrassing but I forgot that the `stem` code I instrumented for #61 applies to all `exitmap` scans using the patched `stem` checkout for #61. So, closing."
+  ],
+  "excerpt_is_whole_text": true
+ },
+ {
+  "id": "Q17",
+  "speaker": "gk",
+  "role": "exitmap/stem maintainer",
+  "when_utc": "2026-02-02T07:45:01.474Z",
+  "where": "#64",
+  "link": "https://gitlab.torproject.org/tpo/network-health/exitmap/-/issues/64",
+  "topic": "#64 queue timeout",
+  "context": "gk opens #64",
+  "excerpts": [
+   "However, while that does not affect a test for single relays it breaks network scans with:",
+   "@juga: any reason you added that timeout here?"
+  ],
+  "excerpt_is_whole_text": false
+ },
+ {
+  "id": "Q18",
+  "speaker": "juga",
+  "role": "exitmap/stem maintainer",
+  "when_utc": "2026-03-02T15:55:29.499Z",
+  "where": "#64",
+  "link": "https://gitlab.torproject.org/tpo/network-health/exitmap/-/issues/64#note_3357679",
+  "topic": "#64 queue timeout",
+  "context": "juga on the timeout from !33",
+  "excerpts": [
+   "i didn't have a well-founded reason, just to avoid that the get hangs forever if the thread that at adds data to the queue stops.",
+   "I don't know if this code would still fail in other cases, but for #61 and this issue seems enough."
+  ],
+  "excerpt_is_whole_text": false
+ },
+ {
+  "id": "Q19",
+  "speaker": "1aeo",
+  "role": "1aeo (the account behind the MRs)",
+  "when_utc": "2026-03-05T03:58:19.496Z",
+  "where": "#64",
+  "link": "https://gitlab.torproject.org/tpo/network-health/exitmap/-/issues/64#note_3361341",
+  "topic": "our wrong claim",
+  "context": "1aeo, 2026-03-05: root cause claimed (corrected 2026-12-02, Q20)",
+  "excerpts": [
+   "The underlying issue is that `Manager().Queue()` spawns a background `SyncManager` subprocess for no benefit in this use case",
+   "!36 replaces it with plain `Queue()` and adds proper shutdown coordination so cleanup actually runs."
+  ],
+  "excerpt_is_whole_text": false
+ },
+ {
+  "id": "Q20",
+  "speaker": "1aeo",
+  "role": "1aeo (the account behind the MRs)",
+  "when_utc": "2026-12-02T07:47:00.848Z",
+  "where": "#64",
+  "link": "https://gitlab.torproject.org/tpo/network-health/exitmap/-/issues/64#note_3506547",
+  "topic": "our correction",
+  "context": "1aeo, 2026-12-02: public correction",
+  "excerpts": [
+   "A correction to my comment above and to the description of my !36 (queue and shutdown): the `Manager().Queue()` did not cause this issue.",
+   "at the end of a scan the Manager's process was terminated by `check_finished()`, not shut down, so it could not remove its directory; in a normal run no process was left behind.",
+   "And cleanup did run before !36: `teardown()` was called in `check_finished()`.",
+   "The shutdown coordination that !36 added can itself hang when Tor dies; my !62 (Tor dies) and !63 (bounded reader wait) address most of that."
+  ],
+  "excerpt_is_whole_text": false
+ },
+ {
+  "id": "Q21",
+  "speaker": "gk",
+  "role": "exitmap/stem maintainer",
+  "when_utc": "2026-03-09T09:22:25.419Z",
+  "where": "!36",
+  "link": "https://gitlab.torproject.org/tpo/network-health/exitmap/-/merge_requests/36#note_3363335",
+  "topic": "!36 review",
+  "context": "gk on !36",
+  "excerpts": [
+   "Very nice work, thanks!"
+  ],
+  "excerpt_is_whole_text": true
+ },
+ {
+  "id": "Q22",
+  "speaker": "gk",
+  "role": "exitmap/stem maintainer",
+  "when_utc": "2026-03-09T09:47:51.865Z",
+  "where": "!36",
+  "link": "https://gitlab.torproject.org/tpo/network-health/exitmap/-/merge_requests/36#note_3363353",
+  "topic": "!36 side effect",
+  "context": "gk after testing !36",
+  "excerpts": [
+   "Those read/peek of closed file `stem` errors are new. I'll merge your branch as-is, thought, for now as it solves a bunch of things. I'll file a new ticket for some additional fixup we might need, so `stem` is happy again."
+  ],
+  "excerpt_is_whole_text": false
+ },
+ {
+  "id": "Q23",
+  "speaker": "gk",
+  "role": "exitmap/stem maintainer",
+  "when_utc": "2026-03-09T09:53:00.541Z",
+  "where": "#67",
+  "link": "https://gitlab.torproject.org/tpo/network-health/exitmap/-/issues/67",
+  "topic": "#67 SocketClosed",
+  "context": "gk opens #67",
+  "excerpts": [
+   "With !36 landed we now see a bunch of `Error while receiving a control message (SocketClosed)` messages after a scan ends successfully."
+  ],
+  "excerpt_is_whole_text": false
+ },
+ {
+  "id": "Q24",
+  "speaker": "1aeo",
+  "role": "1aeo (the account behind the MRs)",
+  "when_utc": "2026-03-10T04:52:27.617Z",
+  "where": "#67",
+  "link": "https://gitlab.torproject.org/tpo/network-health/exitmap/-/issues/67#note_3364597",
+  "topic": "our wrong claim",
+  "context": "1aeo, 2026-03-10: option D analysis (corrected in stem#11, Q34)",
+  "excerpts": [
+   "`_close()` joins the reader thread while holding `_send_lock`, but the reader doesn't need `_send_lock` to exit (the non-blocking acquire just fails and it re-raises).",
+   "No deadlock."
+  ],
+  "excerpt_is_whole_text": false
+ },
+ {
+  "id": "Q25",
+  "speaker": "gk",
+  "role": "exitmap/stem maintainer",
+  "when_utc": "2026-03-10T07:44:03.440Z",
+  "where": "#67",
+  "link": "https://gitlab.torproject.org/tpo/network-health/exitmap/-/issues/67#note_3364687",
+  "topic": "stem release plan",
+  "context": "gk picks the stem fix",
+  "excerpts": [
+   "I think just C+D sounds good to me. We can then do a new bugfix stem release which we wanted to do anyway sooner than later. I wouldn't bother with A in addition to the \"right\" fix. Thanks!"
+  ],
+  "excerpt_is_whole_text": false
+ },
+ {
+  "id": "Q26",
+  "speaker": "gk",
+  "role": "exitmap/stem maintainer",
+  "when_utc": "2026-03-10T07:45:14.429Z",
+  "where": "#67",
+  "link": "https://gitlab.torproject.org/tpo/network-health/exitmap/-/issues/67#note_3364688",
+  "topic": "!53 origin",
+  "context": "gk on moving the listener removal",
+  "excerpts": [
+   "And doing the \"Spearately\" part sounds like a good idea to me as well. Good thinking!"
+  ],
+  "excerpt_is_whole_text": true
+ },
+ {
+  "id": "Q27",
+  "speaker": "gk",
+  "role": "exitmap/stem maintainer",
+  "when_utc": "2026-03-10T15:16:21.503Z",
+  "where": "stem!4",
+  "link": "https://gitlab.torproject.org/tpo/network-health/stem/-/merge_requests/4#note_3365110",
+  "topic": "AI-assisted patch",
+  "context": "gk on licensing of an agent-written patch",
+  "excerpts": [
+   "@1aeo: I assume your Cursor Agent buddy and its master are happy with the `stem` code we have being licensed under LGPLv3 and are providing the patch in this MR under the same or a compatible license, right?"
+  ],
+  "excerpt_is_whole_text": true
+ },
+ {
+  "id": "Q28",
+  "speaker": "gk",
+  "role": "exitmap/stem maintainer",
+  "when_utc": "2026-03-11T07:56:26.733Z",
+  "where": "stem!4",
+  "link": "https://gitlab.torproject.org/tpo/network-health/stem/-/merge_requests/4#note_3366220",
+  "topic": "stem!4 review",
+  "context": "gk approves stem!4",
+  "excerpts": [
+   "Looks good to me, thanks!"
+  ],
+  "excerpt_is_whole_text": true
+ },
+ {
+  "id": "Q29",
+  "speaker": "gk",
+  "role": "exitmap/stem maintainer",
+  "when_utc": "2026-06-25T14:29:54.746Z",
+  "where": "!60",
+  "link": "https://gitlab.torproject.org/tpo/network-health/exitmap/-/merge_requests/60#note_3430611",
+  "topic": "testing in prod",
+  "context": "gk on !60",
+  "excerpts": [
+   "No strong opinion. I applied the patch to prod and we'll see tomorrow or so whether we hit any snags..."
+  ],
+  "excerpt_is_whole_text": true
+ },
+ {
+  "id": "Q30",
+  "speaker": "gk",
+  "role": "exitmap/stem maintainer",
+  "when_utc": "2026-08-05T13:45:18.841Z",
+  "where": "!60",
+  "link": "https://gitlab.torproject.org/tpo/network-health/exitmap/-/merge_requests/60#note_3446232",
+  "topic": "testing in prod",
+  "context": "gk before merging !60",
+  "excerpts": [
+   "Nothing hit it seems, good."
+  ],
+  "excerpt_is_whole_text": true
+ },
+ {
+  "id": "Q31",
+  "speaker": "gk",
+  "role": "exitmap/stem maintainer",
+  "when_utc": "2026-12-01T16:43:09.616Z",
+  "where": "!61",
+  "link": "https://gitlab.torproject.org/tpo/network-health/exitmap/-/merge_requests/61#note_3506164",
+  "topic": "tests",
+  "context": "gk after merging !61",
+  "excerpts": [
+   "FWIW: Thanks for the tests in this MR and the other ones, much appreciated!"
+  ],
+  "excerpt_is_whole_text": true
+ },
+ {
+  "id": "Q32",
+  "speaker": "1aeo",
+  "role": "1aeo (the account behind the MRs)",
+  "when_utc": "2026-12-02T07:50:53.759Z",
+  "where": "!62",
+  "link": "https://gitlab.torproject.org/tpo/network-health/exitmap/-/merge_requests/62#note_3506551",
+  "topic": "emulated #61",
+  "context": "1aeo's context note for gk",
+  "excerpts": [
+   "In an emulation of your steps from #61 (stuck DNS scans), exitmap exits after !33 (dead-controller check) and !35 (removed queue timeout), but hangs again from my !36 (queue and shutdown) on, in `remove_event_listener()`.",
+   "In the same emulator, the moment that matches your log of 2026-01-26 (Tor died while circuits were still being requested) hangs before and after !33.",
+   "This merge request ends both emulated hangs, except when the main thread is itself inside a request to Tor as Tor dies; that needs stem!11 (stem deadlock fix)."
+  ],
+  "excerpt_is_whole_text": false
+ },
+ {
+  "id": "Q33",
+  "speaker": "gk",
+  "role": "exitmap/stem maintainer",
+  "when_utc": "2026-12-02T11:42:21.621Z",
+  "where": "stem#11",
+  "link": "https://gitlab.torproject.org/tpo/network-health/stem/-/issues/11#note_3506656",
+  "topic": "four more deadlocks",
+  "context": "gk answers 1aeo's offer to file the four 'Known' problems",
+  "excerpts": [
+   "Please do, thanks!"
+  ],
+  "excerpt_is_whole_text": false,
+  "replying_to": {
+   "speaker": "1aeo",
+   "where": "stem#11 (description; gk's note quotes it before the reply)",
+   "link": "https://gitlab.torproject.org/tpo/network-health/stem/-/issues/11",
+   "text": "None of the four is new: 1.8.3 has them as well. I can file them separately, with reproducers, if you would like them tracked."
+  }
+ },
+ {
+  "id": "Q34",
+  "speaker": "1aeo",
+  "role": "1aeo (the account behind the MRs)",
+  "when_utc": "2026-11-28T04:38:08.566Z",
+  "where": "stem#11",
+  "link": "https://gitlab.torproject.org/tpo/network-health/stem/-/issues/11",
+  "topic": "stem deadlock",
+  "context": "1aeo's stem#11",
+  "excerpts": [
+   "I think this is the hang of tpo/network-health/exitmap#61.",
+   "!4 did not cause this: 1.8.3, which does not contain !4, hangs the same way.",
+   "None of the four is new: 1.8.3 has them as well."
+  ],
+  "excerpt_is_whole_text": false
+ },
+ {
+  "id": "Q35",
+  "speaker": "1aeo",
+  "role": "1aeo (the account behind the MRs)",
+  "when_utc": "2026-11-28T15:57:29.734Z",
+  "where": "#70",
+  "link": "https://gitlab.torproject.org/tpo/network-health/exitmap/-/issues/70",
+  "topic": "17 moments",
+  "context": "1aeo's #70: emulator counts",
+  "excerpts": [
+   "Of its 17 moments at\n  which Tor dies, current `main` hangs in 11.",
+   "a scan: 11 of 17.",
+   "with both changes exitmap exited in 16 of the 17.",
+   "with that fix as\n  well, exitmap exited in all 17."
+  ],
+  "excerpt_is_whole_text": false
+ },
+ {
+  "id": "Q36",
+  "speaker": "1aeo",
+  "role": "1aeo (the account behind the MRs)",
+  "when_utc": "2026-11-28T04:43:48.142Z",
+  "where": "stem!11",
+  "link": "https://gitlab.torproject.org/tpo/network-health/stem/-/merge_requests/11",
+  "topic": "17 moments",
+  "context": "1aeo's stem!11: stem fix alone",
+  "excerpts": [
+   "exitmap against an emulated tor that dies at 17 different moments: on `maint`, upstream exitmap hangs in 11 of them. With this change it hangs in one, in a wait of its own that involves no stem call."
+  ],
+  "excerpt_is_whole_text": false
+ },
+ {
+  "id": "Q37",
+  "speaker": "1aeo",
+  "role": "1aeo (the account behind the MRs)",
+  "when_utc": "2026-11-28T15:57:40.463Z",
+  "where": "#71",
+  "link": "https://gitlab.torproject.org/tpo/network-health/exitmap/-/issues/71",
+  "topic": "17 moments",
+  "context": "1aeo's #71",
+  "excerpts": [
+   "Against\n   a control-port emulator, at 5 of 17 moments at which Tor dies, exitmap\n   with the change for #70 alone still hung in this thread; with both\n   changes it exited at these 5 as well."
+  ],
+  "excerpt_is_whole_text": false
+ },
+ {
+  "id": "Q38",
+  "speaker": "gk",
+  "role": "exitmap/stem maintainer",
+  "when_utc": "2023-07-10T08:06:01.957Z",
+  "where": "stem!1",
+  "link": "https://gitlab.torproject.org/tpo/network-health/stem/-/merge_requests/1#note_2920748",
+  "topic": "stem maintenance",
+  "context": "gk (2023) on how stem is maintained",
+  "excerpts": [
+   "We are essentially only backporting things and do point releases to keep things running."
+  ],
+  "excerpt_is_whole_text": false
+ },
+ {
+  "id": "Q39",
+  "speaker": "gk",
+  "role": "exitmap/stem maintainer",
+  "when_utc": "2025-09-29T14:11:19.404Z",
+  "where": "stem#4",
+  "link": "https://gitlab.torproject.org/tpo/network-health/stem/-/issues/4",
+  "topic": "stem threads / release",
+  "context": "gk opens stem#4 (setDaemon deprecation)",
+  "excerpts": [
+   "If we do another point/maintenance release at some point then this might be easily addressable as well..."
+  ],
+  "excerpt_is_whole_text": false
+ },
+ {
+  "id": "Q40",
+  "speaker": "juga",
+  "role": "exitmap/stem maintainer",
+  "when_utc": "2026-07-15T15:30:27.489Z",
+  "where": "stem!7",
+  "link": "https://gitlab.torproject.org/tpo/network-health/stem/-/merge_requests/7#note_3435509",
+  "topic": "stem maintenance",
+  "context": "juga on Python 3.14",
+  "excerpts": [
+   "So far, we're only maintaining bugfixes, so it could take some time to fix test for Python 3.14 while 3.13 is supported."
+  ],
+  "excerpt_is_whole_text": false
+ },
+ {
+  "id": "Q41",
+  "speaker": "DocB",
+  "role": "contributor",
+  "when_utc": "2026-11-25T09:59:48.702Z",
+  "where": "stem!7",
+  "link": "https://gitlab.torproject.org/tpo/network-health/stem/-/merge_requests/7#note_3502796",
+  "topic": "Python 3.15",
+  "context": "DocB on Python 3.15 in openSUSE Tumbleweed",
+  "excerpts": [
+   "Just FYI: openSUSE project plans to switch to python 3.15 as default interpreter in Tumbleweed (the rolling release) before xmas 2026"
+  ],
+  "excerpt_is_whole_text": true
+ },
+ {
+  "id": "Q42",
+  "speaker": "juga",
+  "role": "exitmap/stem maintainer",
+  "when_utc": "2026-08-24T10:18:51.413Z",
+  "where": "stem#7",
+  "link": "https://gitlab.torproject.org/tpo/network-health/stem/-/issues/7#note_3454171",
+  "topic": "Python 3.14",
+  "context": "juga reopens the question",
+  "excerpts": [
+   "!7 fixed some tests, but if i'm not mistaken they're still failing for any versions greater than 3.12"
+  ],
+  "excerpt_is_whole_text": false
+ },
+ {
+  "id": "Q43",
+  "speaker": "juga",
+  "role": "exitmap/stem maintainer",
+  "when_utc": "2026-12-02T14:26:17.658Z",
+  "where": "stem#12",
+  "link": "https://gitlab.torproject.org/tpo/network-health/stem/-/issues/12#note_3506863",
+  "topic": "stem activity",
+  "context": "juga on the get_info leak PR",
+  "excerpts": [
+   "Let's try it before the year ends"
+  ],
+  "excerpt_is_whole_text": true
+ },
+ {
+  "id": "Q44",
+  "speaker": "gk",
+  "role": "exitmap/stem maintainer",
+  "when_utc": "2026-03-03T16:08:00.534Z",
+  "where": "#21",
+  "link": "https://gitlab.torproject.org/tpo/network-health/exitmap/-/issues/21#note_3359458",
+  "topic": "#21",
+  "context": "gk",
+  "excerpts": [
+   "Rare, but still happens."
+  ],
+  "excerpt_is_whole_text": true
+ },
+ {
+  "id": "Q45",
+  "speaker": "1aeo",
+  "role": "1aeo (the account behind the MRs)",
+  "when_utc": "2026-11-26T19:03:28.802Z",
+  "where": "#21",
+  "link": "https://gitlab.torproject.org/tpo/network-health/exitmap/-/issues/21#note_3504112",
+  "topic": "our doubtful claim",
+  "context": "1aeo, 2026-11-26 check-in on #21",
+  "excerpts": [
+   "our last `Unknown circuit \"None\"` (and `Unknown stream \"None\"`) was on `2026-01-29` right before !33 and !36 landed"
+  ],
+  "excerpt_is_whole_text": false
+ },
+ {
+  "id": "Q46",
+  "speaker": "gk",
+  "role": "exitmap/stem maintainer",
+  "when_utc": "2026-11-26T19:35:27.486Z",
+  "where": "#21",
+  "link": "https://gitlab.torproject.org/tpo/network-health/exitmap/-/issues/21#note_3504152",
+  "topic": "#21",
+  "context": "gk closes #21",
+  "excerpts": [
+   "Yeah, I think we are good here. Thanks for getting back to us. Closing."
+  ],
+  "excerpt_is_whole_text": true
+ },
+ {
+  "id": "Q47",
+  "speaker": "juga",
+  "role": "exitmap/stem maintainer",
+  "when_utc": "2022-09-20T15:50:40.491Z",
+  "where": "!14",
+  "link": "https://gitlab.torproject.org/tpo/network-health/exitmap/-/merge_requests/14#note_2836110",
+  "topic": "exit status 0 origin",
+  "context": "juga's review suggestion that !16 merged",
+  "excerpts": [
+   "finally:\n    print(\"Removing tmp files...\")\n    shutil.rmtree(args.tor_dir)\n    sys.exit(failed)",
+   "i'm not sure it actually exits safely, since the threads are not closed properly."
+  ],
+  "excerpt_is_whole_text": false
+ },
+ {
+  "id": "Q48",
+  "speaker": "dgoulet",
+  "role": "Tor developer",
+  "when_utc": "2021-08-31T17:15:33.540Z",
+  "where": "#36",
+  "link": "https://gitlab.torproject.org/tpo/network-health/exitmap/-/issues/36#note_2749533",
+  "topic": "Tor's own circuits",
+  "context": "dgoulet on the bootstrap hang",
+  "excerpts": [
+   "The `__DisabledPredictedCircuits` option that exitmap uses is the culprit I believe."
+  ],
+  "excerpt_is_whole_text": false
+ },
+ {
+  "id": "Q49",
+  "speaker": "gk",
+  "role": "exitmap/stem maintainer",
+  "when_utc": "2021-09-01T09:16:52.106Z",
+  "where": "#36",
+  "link": "https://gitlab.torproject.org/tpo/network-health/exitmap/-/issues/36#note_2749667",
+  "topic": "Tor's own circuits",
+  "context": "gk on why exitmap needs that option",
+  "excerpts": [
+   "And, indeed, it seems removing that option interferes with `exitmap`'s inner working leading sometimes to a deadlock/stalled instance.",
+   "Thus, full control over *all* circuits might be important for the current architecture..."
+  ],
+  "excerpt_is_whole_text": false
+ },
+ {
+  "id": "Q50",
+  "speaker": "gk",
+  "role": "exitmap/stem maintainer",
+  "when_utc": "2022-06-21T10:29:04.695Z",
+  "where": "!12",
+  "link": "https://gitlab.torproject.org/tpo/network-health/exitmap/-/merge_requests/12#note_2815609",
+  "topic": "Tor's own circuits",
+  "context": "gk on setting the option at runtime",
+  "excerpts": [
+   "Interesting. I wonder why setting that option at runtime works and whether the `exitmap` behavior is still the same after doing that."
+  ],
+  "excerpt_is_whole_text": true
+ },
+ {
+  "id": "Q51",
+  "speaker": "juga",
+  "role": "exitmap/stem maintainer",
+  "when_utc": "2022-06-21T14:19:59.429Z",
+  "where": "!12",
+  "link": "https://gitlab.torproject.org/tpo/network-health/exitmap/-/merge_requests/12#note_2815719",
+  "topic": "Tor's own circuits",
+  "context": "juga's answer",
+  "excerpts": [
+   "I think the behaviour should be the same, dunno how to check it now. Maybe we can ask tor core people"
+  ],
+  "excerpt_is_whole_text": false
+ },
+ {
+  "id": "Q52",
+  "speaker": "art",
+  "role": "contributor",
+  "when_utc": "2023-05-04T12:36:06.520Z",
+  "where": "!21",
+  "link": "https://gitlab.torproject.org/tpo/network-health/exitmap/-/merge_requests/21#note_2900009",
+  "topic": "pickling / start method",
+  "context": "art on macOS (spawn)",
+  "excerpts": [
+   "Specifically it was failing to serialise the `module_closure` call throwing these exceptions:",
+   "Can't pickle local object 'module_closure.<locals>.func'"
+  ],
+  "excerpt_is_whole_text": false
+ },
+ {
+  "id": "Q53",
+  "speaker": "juga",
+  "role": "exitmap/stem maintainer",
+  "when_utc": "2023-05-15T17:49:14.411Z",
+  "where": "!21",
+  "link": "https://gitlab.torproject.org/tpo/network-health/exitmap/-/merge_requests/21#note_2902885",
+  "topic": "pickling / start method",
+  "context": "juga merges !21",
+  "excerpts": [
+   "The changes lgtm and tests pass in linux. I currently don't have a way to test this in macOS/Windows."
+  ],
+  "excerpt_is_whole_text": false
+ },
+ {
+  "id": "Q54",
+  "speaker": "gk",
+  "role": "exitmap/stem maintainer",
+  "when_utc": "2023-05-09T08:30:11.341Z",
+  "where": "#46",
+  "link": "https://gitlab.torproject.org/tpo/network-health/exitmap/-/issues/46#note_2901015",
+  "topic": "several streams per circuit",
+  "context": "gk on art's analysis",
+  "excerpts": [
+   "Thanks for the great analysis. I think you are correct in what is happening."
+  ],
+  "excerpt_is_whole_text": false
+ },
+ {
+  "id": "Q55",
+  "speaker": "gk",
+  "role": "exitmap/stem maintainer",
+  "when_utc": "2023-12-13T07:32:56.508Z",
+  "where": "#46",
+  "link": "https://gitlab.torproject.org/tpo/network-health/exitmap/-/issues/46#note_2976536",
+  "topic": "arti",
+  "context": "gk (2023)",
+  "excerpts": [
+   "My gut feeling is that your effort might be a bit wasted right now given that arti is looming on the horizon and switching over to that for exit scanning is what we want to do sooner than later."
+  ],
+  "excerpt_is_whole_text": false
+ },
+ {
+  "id": "Q56",
+  "speaker": "gk",
+  "role": "exitmap/stem maintainer",
+  "when_utc": "2026-03-02T14:51:48.226Z",
+  "where": "!34",
+  "link": "https://gitlab.torproject.org/tpo/network-health/exitmap/-/merge_requests/34#note_3357597",
+  "topic": "how to contribute",
+  "context": "gk on sending a series",
+  "excerpts": [
+   "I think filing an issue and then providing a branch with all the commits might be the smoothest way forward."
+  ],
+  "excerpt_is_whole_text": false
+ },
+ {
+  "id": "Q57",
+  "speaker": "gk",
+  "role": "exitmap/stem maintainer",
+  "when_utc": "2026-03-03T16:04:31.998Z",
+  "where": "#28",
+  "link": "https://gitlab.torproject.org/tpo/network-health/exitmap/-/issues/28#note_3359453",
+  "topic": "#28",
+  "context": "gk closes #28",
+  "excerpts": [
+   "Haven't seen this (in a while), closing."
+  ],
+  "excerpt_is_whole_text": true
+ },
+ {
+  "id": "Q58",
+  "speaker": "gk",
+  "role": "exitmap/stem maintainer",
+  "when_utc": "2026-03-11T08:39:45.572Z",
+  "where": "#67",
+  "link": "https://gitlab.torproject.org/tpo/network-health/exitmap/-/issues/67#note_3366234",
+  "topic": "#67",
+  "context": "gk closes #67",
+  "excerpts": [
+   "I think we are done here, thanks @1aeo. Closing."
+  ],
+  "excerpt_is_whole_text": true
+ },
+ {
+  "id": "Q59",
+  "speaker": "gk",
+  "role": "exitmap/stem maintainer",
+  "when_utc": "2026-03-11T07:53:14.403Z",
+  "where": "stem!5",
+  "link": "https://gitlab.torproject.org/tpo/network-health/stem/-/merge_requests/5#note_3366216",
+  "topic": "how to contribute",
+  "context": "gk on the Tor nightly test hang",
+  "excerpts": [
+   "If it's still a problem filing a new issue and addressing it there would be the preferred way to go."
+  ],
+  "excerpt_is_whole_text": false
+ },
+ {
+  "id": "Q60",
+  "speaker": "gk",
+  "role": "exitmap/stem maintainer",
+  "when_utc": "2022-08-12T14:25:27.805Z",
+  "where": "!14",
+  "link": "https://gitlab.torproject.org/tpo/network-health/exitmap/-/merge_requests/14#note_2827671",
+  "topic": "#26",
+  "context": "gk on what #26 is about",
+  "excerpts": [
+   "The issue is that `exitmap` does not clean up temporary directories after it's shut down."
+  ],
+  "excerpt_is_whole_text": false
+ },
+ {
+  "id": "Q61",
+  "speaker": "gk",
+  "role": "exitmap/stem maintainer",
+  "when_utc": "2026-03-09T10:04:25.516Z",
+  "where": "#21",
+  "link": "https://gitlab.torproject.org/tpo/network-health/exitmap/-/issues/21#note_3363381",
+  "topic": "#21",
+  "context": "gk reopens #21 after !36 closed it",
+  "excerpts": [
+   "Let's monitor this a bit. I think I am still seeing at least \"Unknown circuit: None\" instances..."
+  ],
+  "excerpt_is_whole_text": true
+ },
+ {
+  "id": "Q62",
+  "speaker": "gk",
+  "role": "exitmap/stem maintainer",
+  "when_utc": "2026-03-11T07:47:02.444Z",
+  "where": "#21",
+  "link": "https://gitlab.torproject.org/tpo/network-health/exitmap/-/issues/21#note_3366215",
+  "topic": "#21",
+  "context": "gk on the remaining messages",
+  "excerpts": [
+   "I am not too worried about that. The last log line of that type I saw end of January."
+  ],
+  "excerpt_is_whole_text": false
+ },
+ {
+  "id": "Q63",
+  "speaker": "gk",
+  "role": "exitmap/stem maintainer",
+  "when_utc": "2026-03-09T09:47:51.865Z",
+  "where": "!36",
+  "link": "https://gitlab.torproject.org/tpo/network-health/exitmap/-/merge_requests/36#note_3363353",
+  "topic": "testing in prod",
+  "context": "gk before the log excerpt",
+  "excerpts": [
+   "@1aeo: I've been testing your patch for a while now."
+  ],
+  "excerpt_is_whole_text": false
+ },
+ {
+  "id": "Q64",
+  "speaker": "1aeo",
+  "role": "1aeo (the account behind the MRs)",
+  "when_utc": "2026-03-11T03:47:28.321Z",
+  "where": "stem!4",
+  "link": "https://gitlab.torproject.org/tpo/network-health/stem/-/merge_requests/4#note_3366055",
+  "topic": "AI-assisted patch",
+  "context": "1aeo's answer on licensing",
+  "excerpts": [
+   "Yes, all good. Thanks for confirming!"
+  ],
+  "excerpt_is_whole_text": true
+ },
+ {
+  "id": "Q65",
+  "speaker": "1aeo",
+  "role": "1aeo (the account behind the MRs)",
+  "when_utc": "2026-03-05T07:08:19.435Z",
+  "where": "!34",
+  "link": "https://gitlab.torproject.org/tpo/network-health/exitmap/-/merge_requests/34#note_3361426",
+  "topic": "how to contribute",
+  "context": "1aeo after gk's advice",
+  "excerpts": [
+   "Going forward will open an issue for each merge request to have discussion there."
+  ],
+  "excerpt_is_whole_text": false
+ },
+ {
+  "id": "Q66",
+  "speaker": "gk",
+  "role": "exitmap/stem maintainer",
+  "when_utc": "2026-08-05T07:22:06.473Z",
+  "where": "stem#7",
+  "link": "https://gitlab.torproject.org/tpo/network-health/stem/-/issues/7#note_3446105",
+  "topic": "Python 3.14",
+  "context": "gk closes stem#7 after stem!7",
+  "excerpts": [
+   "This got resolved by !7 it seems, closing. Please re-open if I missed anything."
+  ],
+  "excerpt_is_whole_text": true
+ },
+ {
+  "id": "Q67",
+  "speaker": "gk",
+  "role": "exitmap/stem maintainer",
+  "when_utc": "2026-08-24T10:38:29.619Z",
+  "where": "stem#7",
+  "link": "https://gitlab.torproject.org/tpo/network-health/stem/-/issues/7#note_3454194",
+  "topic": "Python 3.14",
+  "context": "gk reopens stem#7",
+  "excerpts": [
+   "I see, let's re-open this ticket then."
+  ],
+  "excerpt_is_whole_text": true
+ },
+ {
+  "id": "Q68",
+  "speaker": "gk",
+  "role": "exitmap/stem maintainer",
+  "when_utc": "2026-12-02T08:24:40.635Z",
+  "where": "stem#12",
+  "link": "https://gitlab.torproject.org/tpo/network-health/stem/-/issues/12",
+  "topic": "stem activity",
+  "context": "gk opens stem#12",
+  "excerpts": [
+   "It seems `stem` has a memory leak that is bothering folks."
+  ],
+  "excerpt_is_whole_text": false
+ },
+ {
+  "id": "Q69",
+  "speaker": "art",
+  "role": "contributor",
+  "when_utc": "2023-12-05T13:00:36.888Z",
+  "where": "#46",
+  "link": "https://gitlab.torproject.org/tpo/network-health/exitmap/-/issues/46#note_2973022",
+  "topic": "several streams per circuit",
+  "context": "art's answer (2023-12-05)",
+  "excerpts": [
+   "I ended up rewriting exitmap using txtorcon focusing on the subset of features I needed"
+  ],
+  "excerpt_is_whole_text": false
+ },
+ {
+  "id": "Q70",
+  "speaker": "gk",
+  "role": "exitmap/stem maintainer",
+  "when_utc": "2025-09-29T14:11:19.404Z",
+  "where": "stem#4",
+  "link": "https://gitlab.torproject.org/tpo/network-health/stem/-/issues/4",
+  "topic": "stem threads / release",
+  "context": "the warning gk quotes in stem#4",
+  "excerpts": [
+   "DeprecationWarning: setDaemon() is deprecated, set the daemon attribute instead"
+  ],
+  "excerpt_is_whole_text": false
+ },
+ {
+  "id": "Q71",
+  "speaker": "gk",
+  "role": "exitmap/stem maintainer",
+  "when_utc": "2026-03-11T08:15:32.434Z",
+  "where": "#68",
+  "link": "https://gitlab.torproject.org/tpo/network-health/exitmap/-/issues/68#note_3366223",
+  "topic": "how to contribute",
+  "context": "gk, asked how to structure a change",
+  "excerpts": [
+   "Not much apart from the usual guideline of making it as easy as possible for the reviewer to avoid overlooking mistakes etc. :smile: If it's a large change then split it up in smaller commits structured in a way that changes belonging together are contained in the same commits etc."
+  ],
+  "excerpt_is_whole_text": false,
+  "replying_to": {
+   "speaker": "1aeo",
+   "where": "#68 (description; gk's note quotes it before the reply)",
+   "link": "https://gitlab.torproject.org/tpo/network-health/exitmap/-/issues/68",
+   "text": "Any preference on how we structure the change — single commit, or split into smaller pieces?"
+  }
+ },
+ {
+  "id": "Q72",
+  "speaker": "1aeo",
+  "role": "1aeo (the account behind the MRs)",
+  "when_utc": "2026-03-05T03:53:26.092Z",
+  "where": "!36",
+  "link": "https://gitlab.torproject.org/tpo/network-health/exitmap/-/merge_requests/36",
+  "topic": "our wrong claim",
+  "context": "1aeo's !36 description as edited on 2026-03-05 (opened 2026-03-03; corrected on #64 on 2026-12-02, Q20)",
+  "excerpts": [
+   "`multiprocessing.Manager().Queue()` spawns a background `SyncManager` subprocess that is never shut down, leaking a process and `/tmp/pymp-*` directories on every scan.",
+   "The old code called `sys.exit(0)` from the `queue_reader` background thread, which only raises `SystemExit` in that thread — the main thread continues running, and cleanup (`controller.close()`, `teardown()`) is bypassed",
+   "Root-cause fix for #64 — `Manager().Queue()` was the source of the `_queue.Empty` exception; removing it eliminates the problem at the source"
+  ],
+  "excerpt_is_whole_text": false
+ },
+ {
+  "id": "Q73",
+  "speaker": "1aeo",
+  "role": "1aeo (the account behind the MRs)",
+  "when_utc": "2026-03-11T05:37:53.115Z",
+  "where": "#21",
+  "link": "https://gitlab.torproject.org/tpo/network-health/exitmap/-/issues/21#note_3366142",
+  "topic": "our doubtful claim",
+  "context": "1aeo, 2026-03-11, on #21: no code path found for circuit None",
+  "excerpts": [
+   "I can't find a code path where `circuit_id=None` reaches `_attach()` through normal operation."
+  ],
+  "excerpt_is_whole_text": false
+ }
+]

@@ -1,0 +1,17 @@
+exitmap: <local path>
+stem:    1.8.2 in <local path>
+python:  3.13.18, <local path>
+files:   <local path>
+limit:   src/eventhandler.py has no line "IDLE_TIMEOUT = 300"; nothing was changed
+B_stuck                     HANG (killed after 26s)    probes=9 warnings=0 teardown=0
+      main thread:         eventhandler.py:334 wait <- exitmap.py:503 run_module <- exitmap.py:345 main <- exitmap:39 main <- exitmap:54 <module>
+      queue reader thread: connection.py:400 _recv <- connection.py:435 _recv_bytes <- connection.py:221 recv_bytes <- queues.py:101 get <- eventhandler.py:247 queue_reader
+      stem event thread:   control.py:993 _event_loop
+      stem reader thread:  socket.py:723 readinto <- socket.py:676 recv_message <- socket.py:474 <lambda> <- socket.py:274 _recv <- socket.py:474 recv <- control.py:948 _reader_loop
+B_stuck_failed              exit 0 after  3.4s         probes=6 warnings=0 teardown=1
+B_killed                    HANG (killed after 26s)    probes=9 warnings=0 teardown=0
+      main thread:         eventhandler.py:334 wait <- exitmap.py:503 run_module <- exitmap.py:345 main <- exitmap:39 main <- exitmap:54 <module>
+      queue reader thread: connection.py:400 _recv <- connection.py:435 _recv_bytes <- connection.py:221 recv_bytes <- queues.py:101 get <- eventhandler.py:247 queue_reader
+      stem event thread:   control.py:993 _event_loop
+      stem reader thread:  socket.py:723 readinto <- socket.py:676 recv_message <- socket.py:474 <lambda> <- socket.py:274 _recv <- socket.py:474 recv <- control.py:948 _reader_loop
+summary: 3 scenarios, 1 exit, 2 hangs (B_stuck, B_killed)

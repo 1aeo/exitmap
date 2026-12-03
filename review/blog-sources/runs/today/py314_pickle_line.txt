@@ -1,0 +1,1 @@
+2026-12-02 17:58:00,489 [WARNING] (Event notifier) log.py:174 - log - Event listener raised an uncaught exception (Can't pickle local object <class 'relayselector.get_exits.<locals>.UniversalSet'>): CIRC 1 BUILT $00240ECB2B535AA4C1E1874D744DFA6AF2E5E941~relay,$0138DDE95A04DF80DAF96111C93051BBBB6BF0A2~relay PURPOSE=GENERAL TIME_CREATED=2026-11-26T00:00:00.000000

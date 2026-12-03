@@ -1,0 +1,25 @@
+What a module process inherits, emulated on Python 3.14.6 with stem 1.8.2, 2026-12-01.
+Scenario X_setup_state_dest (module setupdest: setup() sets TOKEN; each probe writes one line).
+P = ba99e59 (bin/exitmap requests fork) against P-nofork (the six lines of the request removed).
+Source runs: P-314.s182.normal.txt and Pnf-314.s182.normal.txt in this folder; lines below from each run's probed.txt and logs.
+
+== P (fork requested): probed.txt
+modules.setupdest 0077640E103A829BF8228D42F95818DAD1E9D84C token=set-by-setup analysis_dir=<work>/plan/work-fix/runs/emu/k-P-314.s182.normal/X_setup_state_dest/analysis/2026-12-01_15:43:59+0000_setupdest handlers=1
+modules.setupdest 003A08F1ADC002D24979C68AA5A33369C04D9C7F token=set-by-setup analysis_dir=<work>/plan/work-fix/runs/emu/k-P-314.s182.normal/X_setup_state_dest/analysis/2026-12-01_15:43:59+0000_setupdest handlers=1
+modules.setupdest 0138DDE95A04DF80DAF96111C93051BBBB6BF0A2 token=set-by-setup analysis_dir=<work>/plan/work-fix/runs/emu/k-P-314.s182.normal/X_setup_state_dest/analysis/2026-12-01_15:43:59+0000_setupdest handlers=1
+modules.setupdest 014326416058DCFD0965167026CBEF647409A000 token=set-by-setup analysis_dir=<work>/plan/work-fix/runs/emu/k-P-314.s182.normal/X_setup_state_dest/analysis/2026-12-01_15:43:59+0000_setupdest handlers=1
+modules.setupdest 0036FA36AB435FD5D0F640626636867EBFB72C68 token=set-by-setup analysis_dir=<work>/plan/work-fix/runs/emu/k-P-314.s182.normal/X_setup_state_dest/analysis/2026-12-01_15:43:59+0000_setupdest handlers=1
+SETUPMOD-INFO lines in exitmap's -o log: 5
+SETUPMOD-WARNING lines on stderr: 0
+
+== P-nofork (forkserver, the default of 3.14): probed.txt
+modules.setupdest 0138DDE95A04DF80DAF96111C93051BBBB6BF0A2 token=unset analysis_dir=None handlers=0
+modules.setupdest 0077640E103A829BF8228D42F95818DAD1E9D84C token=unset analysis_dir=None handlers=0
+modules.setupdest 014326416058DCFD0965167026CBEF647409A000 token=unset analysis_dir=None handlers=0
+modules.setupdest 0036FA36AB435FD5D0F640626636867EBFB72C68 token=unset analysis_dir=None handlers=0
+modules.setupdest 003A08F1ADC002D24979C68AA5A33369C04D9C7F token=unset analysis_dir=None handlers=0
+SETUPMOD-INFO lines in exitmap's -o log: 0
+SETUPMOD-WARNING lines on stderr: 5
+
+== P-nofork: the warning exitmap logs once (its -o log; timestamp in UTC)
+2026-12-01 15:45:19,556 [WARNING] (MainThread) exitmap.py:241 - check_start_method - Module processes are started with "forkserver", not forked: they get neither the module's state after its setup() nor our logging configuration, so a module which needs either can give wrong results, and their log lines do not reach the log file.

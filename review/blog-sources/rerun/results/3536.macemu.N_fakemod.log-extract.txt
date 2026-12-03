@@ -1,0 +1,7 @@
+# exitmap.log of N_fakemod, phase1-upstream 3536731, Python 3.13.18 with macOS start-method behaviour emulated (start-method/macos); timestamps removed
+[WARNING] (MainThread) exitmap.py:285 - check_start_method - Module processes are started with "spawn", not forked: they get neither the module's state after its setup() nor our logging configuration, so a module which needs either can give wrong results, and their log lines do not reach the log file.
+[ERROR] (Event notifier) eventhandler.py:580 - new_circuit - Could not start module process for exit relay 003A08F1ADC002D24979C68AA5A33369C04D9C7F: Can't get local object 'get_exits.<locals>.UniversalSet'
+[ERROR] (Event notifier) eventhandler.py:580 - new_circuit - Could not start module process for exit relay 014326416058DCFD0965167026CBEF647409A000: Can't get local object 'get_exits.<locals>.UniversalSet'
+[ERROR] (Event notifier) eventhandler.py:580 - new_circuit - Could not start module process for exit relay 0036FA36AB435FD5D0F640626636867EBFB72C68: Can't get local object 'get_exits.<locals>.UniversalSet'
+[ERROR] (Event notifier) eventhandler.py:580 - new_circuit - Could not start module process for exit relay 0138DDE95A04DF80DAF96111C93051BBBB6BF0A2: Can't get local object 'get_exits.<locals>.UniversalSet'
+[ERROR] (Event notifier) eventhandler.py:580 - new_circuit - Could not start module process for exit relay 0077640E103A829BF8228D42F95818DAD1E9D84C: Can't get local object 'get_exits.<locals>.UniversalSet'

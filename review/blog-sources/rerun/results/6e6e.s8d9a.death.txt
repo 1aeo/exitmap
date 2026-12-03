@@ -1,0 +1,24 @@
+exitmap: <work>/wt-6e6e3e24
+stem:    1.8.3 in <work>/stem/stem
+python:  3.13.18, <work>/venv313/bin/python
+files:   <work>/runs/k-6e6e.s8d9a.death
+H_die_in_getinfo            exit 0 after  2.7s         probes=0
+H2_die_in_getinfo_wait      exit 0 after  2.2s         probes=0
+H3_getinfo_prompt_iter      exit 0 after  3.0s         probes=0
+AT_evt_prompt_wait          exit 0 after  1.7s         probes=0
+AT_evt_prompt_iter          exit 0 after  3.2s         probes=0
+AT_evt_hang_qr_blocked      exit 0 after  2.7s         probes=0
+H4_getinfo_hang_qr_blocked  exit 0 after  2.6s         probes=1
+CC_qr_prompt                exit 0 after  0.8s         probes=1
+GC_qr_prompt                exit 0 after  0.9s         probes=1
+AT_qr_prompt                exit 0 after  0.9s         probes=0
+CC_qr_hang_evt_blocked      exit 0 after  2.8s         probes=2
+GC_qr_hang_evt_blocked      exit 0 after  2.8s         probes=2
+AT_qr_hang_evt_blocked      exit 0 after  2.9s         probes=0
+F_die_creating              exit 0 after  9.4s         probes=3
+G_die_idle                  HANG (killed after 26s)    probes=3
+      main thread:         eventhandler.py:333 wait <- exitmap.py:488 run_module <- exitmap.py:337 main <- exitmap:39 main <- exitmap:54 <module>
+      queue reader thread: connection.py:400 _recv <- connection.py:435 _recv_bytes <- connection.py:221 recv_bytes <- queues.py:101 get <- eventhandler.py:247 queue_reader
+J_die_modules_running       exit 0 after  3.2s         probes=1
+Q_die_at_end                exit 0 after  2.2s         probes=5
+summary: 17 scenarios, 16 exits, 1 hang (G_die_idle)
