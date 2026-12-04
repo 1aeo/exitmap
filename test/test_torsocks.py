@@ -78,5 +78,29 @@ def test_getaddrinfo():
     ] == addr
 
 
+def test_resolve_notifies_on_local_port_before_close(monkeypatch):
+    seen = []
+    closed = []
+    with torsocks._Torsocket() as t:
+        t.on_local_port = seen.append
+        monkeypatch.setattr(t, "negotiate", lambda: None)
+        monkeypatch.setattr(torsocks, "send_queue", lambda sockname: None)
+        monkeypatch.setattr(torsocks.socks._BaseSocket, "getsockname", lambda self: ("127.0.0.1", 51234))
+        monkeypatch.setattr(torsocks.socks._BaseSocket, "sendall", lambda self, data: None)
+        monkeypatch.setattr(
+            torsocks.socks._BaseSocket,
+            "recv",
+            lambda self, n: b"\x05\x04\x00\x01" if n == 4 else b"\x00\x00",
+        )
+        monkeypatch.setattr(torsocks.socks._BaseSocket, "close", lambda self: closed.append(self.local_port))
+
+        with pytest.raises(torsocks.error.SOCKSv5Error, match="SOCKS Server error 4"):
+            t.resolve("example.com")
+
+        assert seen == [51234]
+        assert closed == [51234]
+        assert t.local_port == 51234
+
+
 if __name__ == '__main__':
     unittest.main()
