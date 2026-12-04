@@ -21,6 +21,7 @@ Handles Tor controller events.
 """
 
 import functools
+import inspect
 import socket
 import threading
 import multiprocessing
@@ -43,6 +44,27 @@ log = logging.getLogger(__name__)
 # wait() gives up once no module process has sent us a message for this many
 # seconds.
 IDLE_TIMEOUT = 300
+
+
+def call_module_teardown(module, **kwargs):
+    """Call module.teardown with the kwargs it accepts.
+
+    A TypeError raised inside teardown propagates. The no-argument form is
+    only used when the function cannot take these arguments, as with
+    patchingCheck.teardown().
+    """
+    teardown = getattr(module, "teardown", None)
+    if teardown is None:
+        return
+    params = inspect.signature(teardown).parameters
+    if any(p.kind == inspect.Parameter.VAR_KEYWORD for p in params.values()):
+        teardown(**kwargs)
+        return
+    accepted = {key: value for key, value in kwargs.items() if key in params}
+    if accepted:
+        teardown(**accepted)
+    else:
+        teardown()
 
 
 def get_relay_desc(controller, fpr):
@@ -228,6 +250,8 @@ class EventHandler(object):
         self.check_finished_lock = threading.Lock()
         self.already_finished = False
         self.finished_event = threading.Event()
+        self.pid_to_fingerprint = {}
+        self.missing_descriptors = set()
 
         self.queue_thread = threading.Thread(target=self.queue_reader)
         self.queue_thread.daemon = True
@@ -385,32 +409,47 @@ class EventHandler(object):
         except Exception:
             pass
 
+        terminated = []
         for proc in multiprocessing.active_children():
             log.debug(
                 "Terminating remaining PID %d with name %s.",
                 proc.pid, proc.name
             )
+            fpr = self.pid_to_fingerprint.get(proc.pid)
+            if fpr:
+                terminated.append(fpr)
             proc.terminate()
             # Wait for the process, so it does not remain as a zombie.
             proc.join(timeout=1)
 
-        if hasattr(self.module, "teardown"):
-            log.debug("Calling module's teardown() function.")
-            self.module.teardown(stats=self.stats)
+        if terminated:
+            log.info("Terminated %d stalled relays", len(terminated))
 
-        log.info(self.stats)
-
-        # Signal queue reader to stop
         try:
-            self.queue.put(None)
-        except Exception:
-            pass
+            if hasattr(self.module, "teardown"):
+                log.debug("Calling module's teardown() function.")
+            call_module_teardown(
+                self.module,
+                stats=self.stats,
+                controller=self.controller,
+                terminated_relays=terminated,
+                skipped_exits=getattr(self, "skipped_exits", None),
+                selected_exits=getattr(self, "selected_exits", None),
+                missing_descriptors=self.missing_descriptors,
+            )
+            log.info(self.stats)
+        finally:
+            # Signal queue reader to stop
+            try:
+                self.queue.put(None)
+            except Exception:
+                pass
 
-        self.queue_thread.join(timeout=5)
-        if self.queue_thread.is_alive():
-            log.warning("Thread reading from IPC queue did not terminate.")
-            # Don't wait for the queue's feeder thread at exit, either.
-            self.queue.cancel_join_thread()
+            self.queue_thread.join(timeout=5)
+            if self.queue_thread.is_alive():
+                log.warning("Thread reading from IPC queue did not terminate.")
+                # Don't wait for the queue's feeder thread at exit, either.
+                self.queue.cancel_join_thread()
 
     def _close_queue(self):
         """
@@ -475,6 +514,7 @@ class EventHandler(object):
         if exit_desc is None:
             log.warning("Descriptor unavailable for %s; skipping circuit %s.",
                         exit_fpr, circ_event.id)
+            self.missing_descriptors.add(exit_fpr)
             try:
                 self.controller.close_circuit(circ_event.id)
             except (stem.InvalidArguments, stem.InvalidRequest) as err:
@@ -510,6 +550,7 @@ class EventHandler(object):
         finally:
             for handler in handlers:
                 handler.release()
+        self.pid_to_fingerprint[proc.pid] = exit_fpr
 
     def new_stream(self, stream_event):
         """

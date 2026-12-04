@@ -189,7 +189,105 @@ def test_new_circuit_passes_first_hop(handler):
 
 def test_shutdown_passes_stats_to_teardown(handler):
     handler.shutdown()
-    handler.module.teardown.assert_called_with(stats=handler.stats)
+    handler.module.teardown.assert_called_once()
+    assert handler.module.teardown.call_args.kwargs["stats"] is handler.stats
+
+
+def test_call_module_teardown_variants(tmp_path):
+    from types import SimpleNamespace
+    from modules import patchingCheck
+
+    # Module without teardown is a no-op.
+    eventhandler.call_module_teardown(SimpleNamespace(), stats="s")
+
+    # 0-arg teardown.
+    called = []
+    eventhandler.call_module_teardown(
+        SimpleNamespace(teardown=lambda: called.append("zero")),
+        stats="s",
+    )
+    assert called == ["zero"]
+
+    # stats-only teardown.
+    seen = []
+    eventhandler.call_module_teardown(
+        SimpleNamespace(teardown=lambda stats=None: seen.append(stats)),
+        stats="s",
+        extra="ignored",
+    )
+    assert seen == ["s"]
+
+    # **kwargs teardown receives all kwargs.
+    kw_seen = {}
+    eventhandler.call_module_teardown(
+        SimpleNamespace(teardown=lambda **kw: kw_seen.update(kw)),
+        stats="s",
+        skipped_exits={"A" * 40: "bad_exit"},
+    )
+    assert kw_seen == {"stats": "s", "skipped_exits": {"A" * 40: "bad_exit"}}
+
+    # Internal TypeError propagates rather than falling back to teardown().
+    def broken_teardown(stats=None):
+        raise TypeError("internal bug")
+
+    with pytest.raises(TypeError, match="internal bug"):
+        eventhandler.call_module_teardown(
+            SimpleNamespace(teardown=broken_teardown),
+            stats="s",
+        )
+
+    # patchingCheck.teardown works via call_module_teardown.
+    dummy = tmp_path / "ref.bin"
+    dummy.write_bytes(b"abc")
+    with patch.dict(patchingCheck.check_files, {"http://example.com/a": [str(dummy), "h"]}, clear=True):
+        eventhandler.call_module_teardown(
+            patchingCheck,
+            stats="s",
+            skipped_exits={"A" * 40: "bad_exit"},
+            selected_exits=[],
+        )
+    assert not dummy.exists()
+
+
+def test_shutdown_stops_queue_thread_when_teardown_raises(handler):
+    handler.module.teardown.side_effect = RuntimeError("teardown failed")
+    with pytest.raises(RuntimeError, match="teardown failed"):
+        handler.shutdown()
+    assert not handler.queue_thread.is_alive()
+
+
+def test_new_circuit_missing_descriptor_recorded_and_passed(handler):
+    handler.exit_destinations[EXIT_RELAY] = set()
+    handler.stats.total_circuits = 1
+    handler.controller.get_server_descriptor.side_effect = eventhandler.stem.DescriptorUnavailable("nope")
+    new_circuit(handler, "42 BUILT %s PURPOSE=GENERAL" % OUR_PATH)
+    assert EXIT_RELAY in handler.missing_descriptors
+    handler.shutdown()
+    assert handler.module.teardown.call_args.kwargs["missing_descriptors"] == {EXIT_RELAY}
+
+
+def test_shutdown_passes_terminated_relays(handler, caplog):
+    handler.exit_destinations[EXIT_RELAY] = set()
+    with patch.object(eventhandler.multiprocessing, "Process") as process:
+        process.return_value.pid = 4242
+        circ_event = Mock(
+            id="42",
+            status=CircStatus.BUILT,
+            purpose=CircPurpose.GENERAL,
+            build_flags=None,
+            path=[(FIRST_HOP, "foo"), (EXIT_RELAY, "bar")],
+        )
+        handler.new_circuit(circ_event)
+    assert handler.pid_to_fingerprint[4242] == EXIT_RELAY
+
+    proc = Mock(pid=4242)
+    proc.name = "Process-4242"
+    with patch.object(eventhandler.multiprocessing, "active_children", return_value=[proc]):
+        with caplog.at_level(logging.INFO):
+            handler.shutdown()
+
+    assert handler.module.teardown.call_args.kwargs["terminated_relays"] == [EXIT_RELAY]
+    assert "Terminated 1 stalled relays" in caplog.text
 
 
 def test_new_circuit_ignores_conflux_legs(handler):
