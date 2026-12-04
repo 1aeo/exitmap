@@ -72,7 +72,6 @@ def send_queue(sock_name):
     """
     Inform caller about our newly created socket.
     """
-
     assert (queue is not None) and (circ_id is not None)
     queue.put([circ_id, sock_name])
 
@@ -80,18 +79,6 @@ def send_queue(sock_name):
 class _Torsocket(socks.socksocket):
     def __init__(self, *args, **kwargs):
         super(_Torsocket, self).__init__(*args, **kwargs)
-        orig_neg = self._proxy_negotiators[2]  # This is the original function
-
-        def ourneg(*args, **kwargs):
-            "Our modified function to add data to the queue"
-            # we are adding to the queue before as orig_neg will also do
-            # the actual connection to the destination inside.
-            # args[0] is the original socket to the proxy address
-            # Any exception will be just raised, to avoid leaving the stream
-            # registered in the Attacher with the circuit never closed
-            send_queue(args[0].getsockname())
-            orig_neg(*args, **kwargs)
-        self._proxy_negotiators[2] = ourneg
 
     def negotiate(self):
         proxy_type, addr, port, rdns, username, password = self.proxy
@@ -186,6 +173,7 @@ class MonkeyPatchedSocket(object):
         self._orig_proxy_addr = None
         self._orig_proxy_port = None
         self._orig_socket     = None
+        self._orig_negotiator = None
 
     def __enter__(self):
         global queue, circ_id, proxy_addr, proxy_port
@@ -196,6 +184,7 @@ class MonkeyPatchedSocket(object):
         self._orig_proxy_addr = proxy_addr
         self._orig_proxy_port = proxy_port
         self._orig_socket     = socket.socket
+        self._orig_negotiator = socks.socksocket._proxy_negotiators[socks.SOCKS5]
 
         queue                 = self._queue
         circ_id               = self._circ_id
@@ -204,6 +193,18 @@ class MonkeyPatchedSocket(object):
         socks.set_default_proxy(socks.SOCKS5, proxy_addr, proxy_port, True, None, None)
         socket.socket         = torsocket
         socket.getaddrinfo    = getaddrinfo
+
+        def ourneg(*args, **kwargs):
+            "Our modified function to add data to the queue"
+            # we are adding to the queue before as the handshake will also do
+            # the actual connection to the destination inside.
+            # args[0] is the original socket to the proxy address
+            # Any exception will be just raised, to avoid leaving the stream
+            # registered in the Attacher with the circuit never closed
+            send_queue(args[0].getsockname())
+            self._orig_negotiator(*args, **kwargs)
+
+        socks.socksocket._proxy_negotiators[socks.SOCKS5] = ourneg
 
         return self
 
@@ -216,5 +217,6 @@ class MonkeyPatchedSocket(object):
         proxy_port            = self._orig_proxy_port
         socket.socket         = self._orig_socket
         socket.getaddrinfo    = _orig_getaddrinfo
+        socks.socksocket._proxy_negotiators[socks.SOCKS5] = self._orig_negotiator
 
         return False
