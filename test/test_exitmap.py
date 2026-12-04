@@ -85,12 +85,156 @@ def test_select_exits(args, modules):
 
 
 def test_run_module_teardown_without_exits(args, stats_obj, monkeypatch):
-    module = Mock()
+    module = Mock(spec=["teardown"])
     monkeypatch.setitem(sys.modules, "modules.mock", module)
     monkeypatch.setattr(exitmap, "select_exits", lambda args, module: {})
     with pytest.raises(error.ExitSelectionError):
         exitmap.run_module("mock", args, Mock(), 9050, stats_obj)
-    module.teardown.assert_called_once_with(stats=stats_obj)
+    module.teardown.assert_called_once()
+    assert module.teardown.call_args.kwargs["stats"] is stats_obj
+
+
+def test_run_module_records_not_tested_when_all_skipped(args, stats_obj, monkeypatch):
+    import copy
+    bad = "052848D49E213DE9F85C8721E138DAABA2DE08C8"
+    ns = copy.copy(args)
+    ns.skipped_exits = {bad: "bad_exit"}
+    module = Mock(spec=["teardown", "_write_not_tested_rows"])
+    monkeypatch.setitem(sys.modules, "modules.mock", module)
+    monkeypatch.setattr(exitmap, "select_exits", lambda a, m: {})
+    exitmap.run_module("mock", ns, Mock(), 9050, stats_obj)
+    module.teardown.assert_called_once()
+    kwargs = module.teardown.call_args.kwargs
+    assert kwargs["stats"] is stats_obj
+    assert kwargs["skipped_exits"] == {bad: "bad_exit"}
+    assert kwargs["selected_exits"] == []
+
+
+def test_run_module_raises_when_all_skipped_without_not_tested_support(args, stats_obj, monkeypatch):
+    import copy
+    bad = "052848D49E213DE9F85C8721E138DAABA2DE08C8"
+    ns = copy.copy(args)
+    ns.skipped_exits = {bad: "bad_exit"}
+    module = Mock(spec=["teardown"])
+    monkeypatch.setitem(sys.modules, "modules.mock", module)
+    monkeypatch.setattr(exitmap, "select_exits", lambda a, m: {})
+    with pytest.raises(error.ExitSelectionError):
+        exitmap.run_module("mock", ns, Mock(), 9050, stats_obj)
+    module.teardown.assert_called_once()
+
+
+def test_run_module_sets_handler_skipped_and_selected(args, stats_obj, monkeypatch):
+    import copy
+    ns = copy.copy(args)
+    ns.skipped_exits = {"B" * 40: "not_in_consensus"}
+    module = Mock(spec=["teardown"])
+    monkeypatch.setitem(sys.modules, "modules.mock", module)
+    monkeypatch.setattr(exitmap, "select_exits", lambda a, m: {"A" * 40: set()})
+    fake_handler = Mock()
+    handler_cls = Mock(return_value=fake_handler)
+    monkeypatch.setattr(exitmap, "EventHandler", handler_cls)
+    monkeypatch.setattr(exitmap, "iter_exit_relays", lambda *a, **kw: None)
+    exitmap.run_module("mock", ns, Mock(), 9050, stats_obj)
+    assert fake_handler.skipped_exits == {"B" * 40: "not_in_consensus"}
+    assert fake_handler.selected_exits == ["A" * 40]
+
+
+def test_unselected_badexit_is_skipped(args):
+    """A BadExit passed with -e is not scanned, and the reason is recorded."""
+    import copy
+    bad = "052848D49E213DE9F85C8721E138DAABA2DE08C8"
+    ns = copy.copy(args)
+    ns.exit = bad
+    ns.all_exits = False
+    ns.bad_exits = False
+    selected = exitmap.select_exits(ns, "checktest")
+    assert bad not in selected
+    assert ns.skipped_exits[bad] == "bad_exit"
+
+
+def test_select_exits_skips_consensus_load_when_none_missing(args, modules, monkeypatch):
+    import copy
+    ns = copy.copy(args)
+    calls = []
+    monkeypatch.setattr(
+        exitmap.relayselector, "get_exits",
+        lambda *a, **kw: {ns.exit: set()},
+    )
+    monkeypatch.setattr(
+        exitmap.relayselector, "get_cached_consensus",
+        lambda path: calls.append(path) or {},
+    )
+    selected = exitmap.select_exits(ns, modules)
+    assert ns.exit in selected
+    assert ns.skipped_exits == {}
+    assert calls == []
+
+
+def test_select_exits_classifies_missing_and_deduplicates(args, modules, tmp_path, monkeypatch):
+    import copy
+    good = args.exit
+    bad = "052848D49E213DE9F85C8721E138DAABA2DE08C8"
+    non_exit = "000A10D43011EA4928A35F610405F92B4433B4DC"
+    absent = "F" * 40
+    no_desc = "E" * 40
+
+    exit_file = tmp_path / "exits.txt"
+    exit_file.write_text(
+        "\n%s\nnot-a-fpr\n%s\n%s\n%s\n%s\n%s\n"
+        % (good.lower(), good.upper(), bad.lower(), non_exit, absent, no_desc)
+    )
+    ns = copy.copy(args)
+    ns.exit = None
+    ns.exit_file = str(exit_file)
+
+    consensus = {
+        bad: Mock(flags={exitmap.stem.Flag.EXIT, exitmap.stem.Flag.BADEXIT}),
+        non_exit: Mock(flags={exitmap.stem.Flag.RUNNING}),
+        no_desc: Mock(flags={exitmap.stem.Flag.EXIT}),
+    }
+    seen_requested = []
+
+    def fake_get_exits(*a, **kw):
+        seen_requested.append(kw["requested_exits"])
+        return {good: set()}
+
+    monkeypatch.setattr(exitmap.relayselector, "get_exits", fake_get_exits)
+    monkeypatch.setattr(exitmap.relayselector, "get_cached_consensus", lambda p: consensus)
+
+    selected = exitmap.select_exits(ns, modules)
+    assert list(selected) == [good]
+    assert seen_requested == [[good, bad, non_exit, absent, no_desc]]
+    assert ns.skipped_exits == {
+        bad: "bad_exit",
+        non_exit: "not_in_consensus",
+        absent: "not_in_consensus",
+        no_desc: "no_descriptor",
+    }
+
+
+def test_select_exits_rejects_empty_or_invalid_inputs(args, modules, tmp_path):
+    import copy
+    empty_file = tmp_path / "empty.txt"
+    empty_file.write_text("\n   \n")
+    ns = copy.copy(args)
+    ns.exit = None
+    ns.exit_file = str(empty_file)
+    with pytest.raises(SystemExit) as exc:
+        exitmap.select_exits(ns, modules)
+    assert exc.value.code == 1
+
+    bad_file = tmp_path / "bad.txt"
+    bad_file.write_text("not-a-fingerprint\n")
+    ns.exit_file = str(bad_file)
+    with pytest.raises(SystemExit) as exc:
+        exitmap.select_exits(ns, modules)
+    assert exc.value.code == 1
+
+    ns.exit_file = None
+    ns.exit = "short"
+    with pytest.raises(SystemExit) as exc:
+        exitmap.select_exits(ns, modules)
+    assert exc.value.code == 1
 
 
 def test_select_exits_lowercase_fingerprints(args, modules, tmp_path):

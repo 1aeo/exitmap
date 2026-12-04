@@ -51,7 +51,7 @@ import error
 def mock_exit_desc():
     """Create a mock exit relay descriptor."""
     desc = MagicMock()
-    desc.fingerprint = "ABCD1234EFGH5678IJKL9012MNOP3456QRST7890"
+    desc.fingerprint = "ABCD1234EF567890ABCD1234EF567890ABCD1234"
     desc.nickname = "TestExitRelay"
     desc.address = "192.0.2.1"
     return desc
@@ -811,7 +811,7 @@ class TestTeardown:
 
     def test_writes_terminated_relays_without_clobbering_existing(self, temp_analysis_dir):
         """Teardown writes timeout files for terminated relays but preserves existing results."""
-        fp_new = "T" * 40
+        fp_new = "F" * 40
         fp_done = "D" * 40
         existing_path = temp_analysis_dir / ("dnshealth_%s.json" % fp_done)
         existing_path.write_text(json.dumps({
@@ -954,7 +954,7 @@ class TestErrorPrefixesAndRetryPolicy:
         assert unk_msg == "Tor Circuit: Unknown failure (SOME_NEW_REASON)"
         assert unk_tor == "SOME_NEW_REASON"
 
-        fp = "T" * 40
+        fp = "F" * 40
         dnshealth.setup()
         assert dnshealth._write_terminated_relays([fp]) == 1
         with open(temp_analysis_dir / f"dnshealth_{fp}.json") as f:
@@ -1112,6 +1112,117 @@ class TestHardTimeout:
 
         # After context, alarm should be cleared (no pending alarm)
         # Just verify no exception was raised
+
+
+# === Test: one row per targeted relay ===
+
+class TestNotTestedRows:
+    """Relays filtered before probing still get one not_tested row."""
+
+    def test_badexit_skip_and_selected_gap_each_write_one_row(self, tmp_path, monkeypatch):
+        monkeypatch.setattr(dnshealth.util, "analysis_dir", str(tmp_path))
+        bad = "B" * 40
+        absent = "C" * 40
+        selected = "D" * 40
+        failed = "E" * 40
+        dnshealth._write_not_tested_rows(
+            stats=None,
+            controller=None,
+            skipped={bad: "bad_exit", absent: "not_in_consensus"},
+            selected=[selected],
+            missing_descriptors=set(),
+        )
+        # A fingerprinted circuit failure already accounts for this relay.
+        stats_mock = MagicMock()
+        stats_mock.get_failed_circuit_relays.return_value = {failed: {"reason_key": "circuit_timeout"}}
+        # Rewrite with the failure present; the failure must not gain a second row,
+        # and the earlier rows stay as written.
+        dnshealth._write_not_tested_rows(
+            stats=stats_mock, controller=None, skipped={},
+            selected=[selected, failed], missing_descriptors=set())
+
+        def load(fp):
+            with open(tmp_path / ("dnshealth_%s.json" % fp)) as handle:
+                return json.load(handle)
+
+        bad_row = load(bad)
+        assert bad_row["status"] == "not_tested"
+        assert bad_row["not_tested_reason"] == "bad_exit"
+        assert bad_row["error"] == "Not tested: BadExit"
+        assert load(absent)["not_tested_reason"] == "not_in_consensus"
+        assert load(selected)["not_tested_reason"] == "no_result"
+        assert not (tmp_path / ("dnshealth_%s.json" % failed)).exists()
+
+    def test_refuses_to_write_outside_analysis_dir(self, tmp_path, monkeypatch):
+        monkeypatch.setattr(dnshealth.util, "analysis_dir", str(tmp_path))
+        outside = tmp_path.parent / "dnshealth_ESCAPED.json"
+        dnshealth._write_result({"status": "not_tested"}, "../" + "A" * 40)
+        dnshealth._write_result({"status": "not_tested"}, "not a fingerprint")
+        assert dnshealth._write_terminated_relays(["../" + "A" * 40, "not-a-fpr"]) == 0
+        assert not outside.exists()
+        assert list(tmp_path.iterdir()) == []
+        good = "A" * 40
+        dnshealth._write_result({"status": "success", "exit_fingerprint": good}, good)
+        assert (tmp_path / ("dnshealth_%s.json" % good)).is_file()
+
+    def test_write_not_tested_rows_with_real_statistics(self, temp_analysis_dir, caplog):
+        """Real Statistics() populated via add_pending_circuit/update_circs avoids duplicate rows."""
+        from stem import CircStatus
+        from stats import Statistics
+
+        guard = "1" * 40
+        failed_normal = "2" * 40
+        failed_early = "3" * 40
+        missing_desc = "4" * 40
+        selected_gap = "5" * 40
+        skipped_bad = "6" * 40
+
+        stats_obj = Statistics()
+        stats_obj.total_circuits = 4
+        # Normal circuit failure
+        stats_obj.add_pending_circuit("10", [guard, failed_normal])
+        stats_obj.update_circs(MagicMock(id="10", status=CircStatus.FAILED, reason="TIMEOUT"))
+        # Early circuit failure (FAILED arrives before add_pending_circuit)
+        stats_obj.update_circs(MagicMock(id="11", status=CircStatus.FAILED, reason="CHANNEL_CLOSED"))
+        stats_obj.add_pending_circuit("11", [guard, failed_early])
+
+        dnshealth.setup()
+        with caplog.at_level("INFO"):
+            dnshealth.teardown(
+                stats=stats_obj,
+                skipped_exits={skipped_bad: "bad_exit"},
+                selected_exits=[failed_normal, failed_early, missing_desc, selected_gap],
+                missing_descriptors={missing_desc},
+            )
+
+        assert not (temp_analysis_dir / ("dnshealth_%s.json" % failed_normal)).exists()
+        assert not (temp_analysis_dir / ("dnshealth_%s.json" % failed_early)).exists()
+        assert json.loads((temp_analysis_dir / ("dnshealth_%s.json" % missing_desc)).read_text())[
+            "not_tested_reason"
+        ] == "no_descriptor"
+        assert json.loads((temp_analysis_dir / ("dnshealth_%s.json" % selected_gap)).read_text())[
+            "not_tested_reason"
+        ] == "no_result"
+        assert json.loads((temp_analysis_dir / ("dnshealth_%s.json" % skipped_bad)).read_text())[
+            "not_tested_reason"
+        ] == "bad_exit"
+        assert "Not tested: 3" in caplog.text
+        assert "'not_tested': 3" in caplog.text
+
+    def test_teardown_fallback_not_tested_count(self, caplog):
+        """Fallback counts include not_tested when disk_counts is empty."""
+        from collections import Counter
+
+        dnshealth.setup()
+        dnshealth._status_counts["success"] = 4
+        with patch.object(dnshealth, "_write_not_tested_rows", return_value=2), \
+             patch.object(dnshealth, "_collect_status_counts", return_value=Counter()):
+            with caplog.at_level("INFO"):
+                dnshealth.teardown()
+
+        assert "6 total | 4 success (66.7%)" in caplog.text
+        assert "'not_tested': 2" in caplog.text
+        assert "Not tested: 2" in caplog.text
 
 
 # === Test: Main guard ===
