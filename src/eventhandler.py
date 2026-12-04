@@ -21,6 +21,7 @@ Handles Tor controller events.
 """
 
 import functools
+import inspect
 import socket
 import threading
 import multiprocessing
@@ -43,6 +44,27 @@ log = logging.getLogger(__name__)
 # After the last circuit request, wait() gives up once nothing has come in on
 # the IPC queue for this many seconds, unless --idle-timeout says otherwise.
 IDLE_TIMEOUT = 600
+
+
+def call_module_teardown(module, **kwargs):
+    """Call module.teardown with the kwargs it accepts.
+
+    A TypeError raised inside teardown propagates. The no-argument form is
+    only used when the function cannot take these arguments, as with
+    patchingCheck.teardown().
+    """
+    teardown = getattr(module, "teardown", None)
+    if teardown is None:
+        return
+    params = inspect.signature(teardown).parameters
+    if any(p.kind == inspect.Parameter.VAR_KEYWORD for p in params.values()):
+        teardown(**kwargs)
+        return
+    accepted = {key: value for key, value in kwargs.items() if key in params}
+    if accepted:
+        teardown(**accepted)
+    else:
+        teardown()
 
 
 def get_relay_desc(controller, fpr):
@@ -234,6 +256,8 @@ class EventHandler(object):
         # Set when a part of exitmap fails during this module's scan, so that
         # main() exits with 1.
         self.failed = False
+        self.pid_to_fingerprint = {}
+        self.missing_descriptors = set()
 
         self.queue_thread = threading.Thread(target=self.queue_reader)
         self.queue_thread.daemon = True
@@ -442,11 +466,15 @@ class EventHandler(object):
         for proc in procs:
             proc.join(timeout=max(0, deadline - time.monotonic()))
         procs = [proc for proc in procs if proc.is_alive()]
+        terminated = []
         for proc in procs:
             log.debug(
                 "Terminating remaining PID %d with name %s.",
                 proc.pid, proc.name
             )
+            fpr = self.pid_to_fingerprint.get(proc.pid)
+            if fpr:
+                terminated.append(fpr)
             proc.terminate()
         # Wait for them, so that they neither stay behind as zombies nor run
         # while teardown() is called, and kill those which survive SIGTERM:
@@ -461,29 +489,42 @@ class EventHandler(object):
                 proc.kill()
                 proc.join(timeout=1)
 
-        if hasattr(self.module, "teardown"):
-            log.debug("Calling module's teardown() function.")
-            self.module.teardown(stats=self.stats)
+        if terminated:
+            log.info("Terminated %d stalled relays", len(terminated))
 
-        log.info(self.stats)
+        try:
+            if hasattr(self.module, "teardown"):
+                log.debug("Calling module's teardown() function.")
+            call_module_teardown(
+                self.module,
+                stats=self.stats,
+                # After an abort, make no request to Tor (see above); the
+                # module can fall back to the cached consensus.
+                controller=None if aborted else self.controller,
+                terminated_relays=terminated,
+                skipped_exits=getattr(self, "skipped_exits", None),
+                selected_exits=getattr(self, "selected_exits", None),
+                missing_descriptors=self.missing_descriptors,
+            )
+            log.info(self.stats)
+        finally:
+            if not aborted:
+                # Signal queue reader to stop
+                try:
+                    self.queue.put(None)
+                except Exception:
+                    pass
 
-        if not aborted:
-            # Signal queue reader to stop
-            try:
-                self.queue.put(None)
-            except Exception:
-                pass
-
-            self.queue_thread.join(timeout=5)
-            if self.queue_thread.is_alive():
-                log.warning("Thread reading from IPC queue did not "
-                            "terminate.")
-                self.failed = True
-        # Python joins the queue's feeder thread at exit.  If the reader is
-        # stuck or gone, nobody reads what the feeder still has to write, and
-        # a module process terminated while it held the queue's write lock
-        # blocks the feeder for good, so never wait for it.
-        self.queue.cancel_join_thread()
+                self.queue_thread.join(timeout=5)
+                if self.queue_thread.is_alive():
+                    log.warning("Thread reading from IPC queue did not "
+                                "terminate.")
+                    self.failed = True
+            # Python joins the queue's feeder thread at exit.  If the reader
+            # is stuck or gone, nobody reads what the feeder still has to
+            # write, and a module process terminated while it held the queue's
+            # write lock blocks the feeder for good, so never wait for it.
+            self.queue.cancel_join_thread()
 
     def _close_queue(self):
         """
@@ -548,6 +589,7 @@ class EventHandler(object):
         if exit_desc is None:
             log.warning("Descriptor unavailable for %s; skipping circuit %s.",
                         exit_fpr, circ_event.id)
+            self.missing_descriptors.add(exit_fpr)
             try:
                 self.controller.close_circuit(circ_event.id)
             except (stem.InvalidArguments, stem.InvalidRequest) as err:
@@ -596,6 +638,8 @@ class EventHandler(object):
                 # No process will report back for this circuit, so report it
                 # ourselves, as for a circuit without descriptor.
                 self.queue.put((circ_event.id, None))
+            else:
+                self.pid_to_fingerprint[proc.pid] = exit_fpr
             finally:
                 for handler in handlers:
                     handler.release()
