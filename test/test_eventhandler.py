@@ -616,3 +616,77 @@ def test_shutdown_passes_terminated_relays(handler, caplog):
 
     assert handler.module.teardown.call_args.kwargs["terminated_relays"] == [EXIT_RELAY]
     assert "Terminated 1 stalled relays" in caplog.text
+
+
+def test_module_call_stream_reasons_forwarding():
+    probe = Mock()
+    reasons = {("s", "1"): ("DONE", 1.0)}
+    eventhandler.module_call(
+        Mock(), probe, "23", 9050, None, None, None, None, None, FIRST_HOP
+    )
+    assert "stream_reasons" not in probe.call_args.kwargs
+
+    probe.reset_mock()
+    eventhandler.module_call(
+        Mock(), probe, "23", 9050, None, None, None, None, None, FIRST_HOP, reasons
+    )
+    assert probe.call_args.kwargs["stream_reasons"] is reasons
+
+
+def test_dnshealth_manager_excluded_from_terminated_relays_and_shutdown(stats_obj):
+    dnshealth_mod = Mock()
+    dnshealth_mod.__name__ = "modules.dnshealth"
+    fake_manager_proc = Mock(pid=9999)
+    fake_manager_proc.name = "SyncManager"
+    fake_manager = Mock(_process=fake_manager_proc)
+    fake_dict = {}
+    fake_manager.dict.return_value = fake_dict
+
+    with patch.object(eventhandler.multiprocessing, "Manager", return_value=fake_manager):
+        eh = eventhandler.EventHandler(
+            Mock(), dnshealth_mod, 9050, stats_obj,
+            exit_destinations={EXIT_RELAY: set()}, target_host=None, target_port=None
+        )
+    assert eh._reason_manager is fake_manager
+    assert eh.stream_reasons is fake_dict
+
+    stalled_proc = Mock(pid=4242)
+    stalled_proc.name = "Probe-4242"
+    # The module process exits on SIGTERM, so shutdown() need not kill it.
+    stalled_proc.is_alive.side_effect = lambda: not stalled_proc.terminate.called
+    eh.pid_to_fingerprint[4242] = EXIT_RELAY
+
+    with patch.object(eventhandler.multiprocessing, "active_children",
+                      return_value=[fake_manager_proc, stalled_proc]):
+        eh.shutdown()
+
+    fake_manager_proc.join.assert_not_called()
+    fake_manager_proc.terminate.assert_not_called()
+    fake_manager_proc.kill.assert_not_called()
+    stalled_proc.terminate.assert_called_once()
+    stalled_proc.join.assert_called()
+    stalled_proc.kill.assert_not_called()
+    assert dnshealth_mod.teardown.call_args.kwargs["terminated_relays"] == [EXIT_RELAY]
+    fake_manager.shutdown.assert_called_once()
+    assert eh._reason_manager is None
+
+
+def test_dnshealth_manager_shuts_down_when_teardown_raises(stats_obj):
+    dnshealth_mod = Mock()
+    dnshealth_mod.__name__ = "modules.dnshealth"
+    dnshealth_mod.teardown.side_effect = RuntimeError("teardown failed")
+    fake_manager = Mock(_process=Mock(pid=8888))
+    fake_manager.dict.return_value = {}
+
+    with patch.object(eventhandler.multiprocessing, "Manager", return_value=fake_manager):
+        eh = eventhandler.EventHandler(
+            Mock(), dnshealth_mod, 9050, stats_obj,
+            exit_destinations={}, target_host=None, target_port=None
+        )
+
+    with pytest.raises(RuntimeError, match="teardown failed"):
+        eh.shutdown()
+
+    assert not eh.queue_thread.is_alive()
+    fake_manager.shutdown.assert_called_once()
+    assert eh._reason_manager is None

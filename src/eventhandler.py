@@ -167,7 +167,8 @@ class Attacher(object):
 
 def module_call(queue, module, circ_id, socks_port,
                 exit_desc, run_cmd_over_tor, destinations,
-                target_host, target_port, first_hop):
+                target_host, target_port, first_hop,
+                stream_reasons=None):
     """
     Run the module and then inform the event handler.
 
@@ -202,16 +203,19 @@ def module_call(queue, module, circ_id, socks_port,
                 raise
         return closure
 
+    call = {
+        "exit_desc": exit_desc,
+        "run_python_over_tor": run_python_over_tor_wrapper(queue, circ_id, socks_port),
+        "run_cmd_over_tor": run_cmd_over_tor,
+        "destinations": destinations,
+        "target_host": target_host,
+        "target_port": target_port,
+        "first_hop": first_hop,
+    }
+    if stream_reasons is not None:
+        call["stream_reasons"] = stream_reasons
     try:
-        module(
-            exit_desc=exit_desc,
-            run_python_over_tor=run_python_over_tor_wrapper(queue, circ_id, socks_port),
-            run_cmd_over_tor=run_cmd_over_tor,
-            destinations=destinations,
-            target_host=target_host,
-            target_port=target_port,
-            first_hop=first_hop
-        )
+        module(**call)
     except KeyboardInterrupt:
         log.debug("Ignoring `KeyboardInterrupt`")
     except Exception as exc:
@@ -258,6 +262,19 @@ class EventHandler(object):
         self.failed = False
         self.pid_to_fingerprint = {}
         self.missing_descriptors = set()
+        # stream id -> SOCKS client port. dnshealth reads the CLOSED reason
+        # from the shared map; other modules leave it unused.
+        self._stream_ports = {}
+        self._port_stream = {}
+        self._reason_manager = None
+        self.stream_reasons = None
+        module_name = getattr(module, "__name__", "").rsplit(".", 1)[-1]
+        if module_name == "dnshealth":
+            try:
+                self._reason_manager = multiprocessing.Manager()
+                self.stream_reasons = self._reason_manager.dict()
+            except Exception as err:
+                log.warning("Stream reason tracking unavailable: %s", err)
 
         self.queue_thread = threading.Thread(target=self.queue_reader)
         self.queue_thread.daemon = True
@@ -456,7 +473,9 @@ class EventHandler(object):
         except Exception:
             pass
 
-        procs = multiprocessing.active_children()
+        # The reason-map manager is not a module process.
+        manager_pid = getattr(getattr(self._reason_manager, "_process", None), "pid", None)
+        procs = [p for p in multiprocessing.active_children() if p.pid != manager_pid]
         # After a normal end, every module process has reported back and is
         # only exiting, so let them end by themselves first: one which is
         # terminated before its feeder thread released the queue's write lock
@@ -525,6 +544,13 @@ class EventHandler(object):
             # write, and a module process terminated while it held the queue's
             # write lock blocks the feeder for good, so never wait for it.
             self.queue.cancel_join_thread()
+
+            if self._reason_manager is not None:
+                try:
+                    self._reason_manager.shutdown()
+                except Exception:
+                    pass
+                self._reason_manager = None
 
     def _close_queue(self):
         """
@@ -611,7 +637,8 @@ class EventHandler(object):
             self.exit_destinations[exit_fpr],
             self.target_host,
             self.target_port,
-            circ_event.path[0][0]
+            circ_event.path[0][0],
+            self.stream_reasons,
         ))
         proc.daemon = True
         with self.check_finished_lock:
@@ -653,6 +680,17 @@ class EventHandler(object):
         point and wait for the attaching to be done in queue_reader().
         """
 
+        # The reason is stored under the stream id. The port only points at
+        # the stream that currently owns it, and only while that stream is open.
+        sid = str(stream_event.id)
+        if stream_event.status in (StreamStatus.CLOSED, StreamStatus.FAILED):
+            port = self._stream_ports.pop(sid, None)
+            if self.stream_reasons is not None and stream_event.reason:
+                self.stream_reasons[("s", sid)] = (str(stream_event.reason), time.time())
+            if port is not None and self._port_stream.get(port) == sid:
+                self._port_stream.pop(port, None)
+            return
+
         if stream_event.status not in [StreamStatus.NEW,
                                        StreamStatus.NEWRESOLVE]:
             return
@@ -663,6 +701,10 @@ class EventHandler(object):
                         "event: %s", str(stream_event))
             return
 
+        if self.stream_reasons is not None:
+            self.stream_reasons[("p", port)] = (sid, time.time())
+        self._port_stream[port] = sid
+        self._stream_ports[sid] = port
         log.debug("Adding attacher for new stream %s.", stream_event.id)
         self.attacher.prepare(port, stream_id=stream_event.id)
         self.check_finished()
