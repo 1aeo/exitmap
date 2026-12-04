@@ -214,7 +214,8 @@ class EventHandler(object):
         self.module = module
         # Use plain Queue instead of Manager().Queue() to avoid spawning
         # a Manager subprocess that must be explicitly shut down.
-        self.queue = multiprocessing.Queue()
+        self.ctx = multiprocessing.get_context("fork")
+        self.queue = self.ctx.Queue()
         self.socks_port = socks_port
         self.exit_destinations = exit_destinations
         self.target_host = target_host
@@ -437,7 +438,7 @@ class EventHandler(object):
             self.queue.put((circ_event.id, None))
             return
 
-        proc = multiprocessing.Process(target=module_call, args=(
+        proc = self.ctx.Process(target=module_call, args=(
             self.queue,
             self.module.probe,
             circ_event.id,

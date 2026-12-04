@@ -32,7 +32,7 @@ def new_circuit(handler, content):
 
     event = stem.response.ControlMessage.from_str("650 CIRC %s\r\n" % content)
     stem.response.convert("EVENT", event)
-    with patch.object(eventhandler.multiprocessing, "Process") as process:
+    with patch.object(handler.ctx, "Process") as process:
         handler.new_circuit(event)
     return process
 
