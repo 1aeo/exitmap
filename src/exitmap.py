@@ -343,7 +343,9 @@ def main():
                 util.analysis_dir = os.path.join(args.analysis_dir, datestr)
 
             try:
-                run_module(module_name, args, controller, socks_port, stats)
+                if not run_module(module_name, args, controller, socks_port,
+                                  stats):
+                    status = 1
             except error.ExitSelectionError as err:
                 log.error("Failed to run because : %s", err)
                 status = 1
@@ -445,6 +447,9 @@ def select_exits(args, module):
 def run_module(module_name, args, controller, socks_port, stats):
     """
     Run an exitmap module over all available exit relays.
+
+    Return False if the module, or one of its module processes, could not be
+    run.
     """
 
     log.info("Running module '%s'.", module_name)
@@ -455,7 +460,7 @@ def run_module(module_name, args, controller, socks_port, stats):
         module = __import__("modules.%s" % module_name, fromlist=[module_name])
     except ImportError as err:
         log.error("Failed to load module because: %s", err)
-        return
+        return False
 
     # Let module perform one-off setup tasks.
     if hasattr(module, "setup"):
@@ -508,6 +513,7 @@ def run_module(module_name, args, controller, socks_port, stats):
         handler.wait()
     finally:
         handler.shutdown()
+    return not handler.failed
 
 
 def sleep(delay, delay_noise):

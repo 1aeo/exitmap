@@ -96,7 +96,24 @@ def test_run_module_teardown_without_exits(args, stats_obj, monkeypatch):
     module.teardown.assert_called_once()
 
 
-def test_main_exit_status_without_exits(args, monkeypatch):
+def test_run_module_which_cannot_be_loaded(args, stats_obj):
+    assert exitmap.run_module("nosuchmodule", args, Mock(), 9050,
+                              stats_obj) is False
+
+
+def test_run_module_returns_whether_module_ran(args, stats_obj, monkeypatch):
+    monkeypatch.setattr(exitmap, "select_exits",
+                        lambda args, module: {args.exit: set()})
+    event_handler = Mock()
+    monkeypatch.setattr(exitmap, "EventHandler", event_handler)
+    monkeypatch.setattr(exitmap, "iter_exit_relays", Mock())
+    for failed in [False, True]:
+        event_handler.return_value.failed = failed
+        assert exitmap.run_module("checktest", args, Mock(), 9050,
+                                  stats_obj) is (not failed)
+
+
+def test_main_exit_status(args, monkeypatch):
     # An empty tor_dir skips the checks of Tor's data directory.
     main_args = argparse.Namespace(**dict(vars(args), tor_dir="",
                                           first_hop=None))
@@ -104,12 +121,15 @@ def test_main_exit_status_without_exits(args, monkeypatch):
     monkeypatch.setattr(exitmap, "bootstrap_tor", lambda args: (9050, 9051))
     monkeypatch.setattr(exitmap.Controller, "from_port", Mock())
     monkeypatch.setattr(exitmap.stem.connection, "authenticate", Mock())
-    monkeypatch.setattr(exitmap, "run_module", Mock(
-        side_effect=exitmap.error.ExitSelectionError("no exits")))
+    no_exits = exitmap.error.ExitSelectionError("no exits")
     stem_logger = logging.getLogger("stem")
     level = stem_logger.level
     try:
-        assert 1 == exitmap.main()
+        for run_module, status in [(Mock(return_value=True), 0),
+                                   (Mock(return_value=False), 1),
+                                   (Mock(side_effect=no_exits), 1)]:
+            monkeypatch.setattr(exitmap, "run_module", run_module)
+            assert status == exitmap.main()
     finally:
         stem_logger.setLevel(level)
 
