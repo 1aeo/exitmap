@@ -1,5 +1,6 @@
 """Unit tests for the eventhandler module."""
 
+import logging
 import sys
 from unittest.mock import Mock, patch
 
@@ -108,8 +109,53 @@ def test_new_circuit_does_not_probe_timed_out_circuits(handler):
     assert 0 == handler.stats.successful_circuits
 
 
+def test_new_circuit_forks_while_no_log_message_is_written(handler):
+    # new_circuit() holds the lock of every logging handler while it starts
+    # the module process, so that no other thread writes a log message then.
+    handler.exit_destinations[EXIT_RELAY] = set()
+    calls = []
+    # A handler which handles no message, so that only new_circuit() takes
+    # its lock.
+    log_handler = logging.Handler(level=logging.CRITICAL + 1)
+    log_handler.acquire = lambda: calls.append("acquire")
+    log_handler.release = lambda: calls.append("release")
+    event = stem.response.ControlMessage.from_str(
+        "650 CIRC 42 BUILT %s PURPOSE=GENERAL\r\n" % OUR_PATH)
+    stem.response.convert("EVENT", event)
+    logging.getLogger().addHandler(log_handler)
+    try:
+        with patch.object(handler.ctx, "Process") as process:
+            process.return_value.start.side_effect = \
+                lambda: calls.append("start")
+            handler.new_circuit(event)
+    finally:
+        logging.getLogger().removeHandler(log_handler)
+    assert ["acquire", "start", "release"] == calls
+
+
 def test_new_circuit_probes_our_circuits(handler):
     handler.exit_destinations[EXIT_RELAY] = set()
     process = new_circuit(handler, "42 BUILT %s PURPOSE=GENERAL" % OUR_PATH)
     process.return_value.start.assert_called_once()
     assert 1 == handler.stats.successful_circuits
+    assert not handler.failed
+
+
+def test_new_circuit_reports_module_process_which_cannot_start(handler,
+                                                               caplog):
+    handler.stats.total_circuits = 1
+    handler.exit_destinations[EXIT_RELAY] = set()
+    event = stem.response.ControlMessage.from_str(
+        "650 CIRC 42 BUILT %s PURPOSE=GENERAL\r\n" % OUR_PATH)
+    stem.response.convert("EVENT", event)
+    with patch.object(handler.ctx, "Process") as process:
+        process.return_value.start.side_effect = OSError("fork failed")
+        handler.new_circuit(event)
+    # The thread reading from the queue counts the circuit as finished, so
+    # the scan does not wait for a module process which does not exist.
+    assert handler.finished_event.wait(timeout=5)
+    assert 1 == handler.stats.finished_streams
+    assert any("Could not start module process" in message
+               for message in caplog.messages)
+    # main() exits with 1.
+    assert handler.failed
