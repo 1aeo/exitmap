@@ -334,6 +334,7 @@ def main():
                      " offline?", args.first_hop)
         return 1
 
+    status = 0
     try:
         for module_name in args.module:
 
@@ -345,6 +346,7 @@ def main():
                 run_module(module_name, args, controller, socks_port, stats)
             except error.ExitSelectionError as err:
                 log.error("Failed to run because : %s", err)
+                status = 1
 
             # We can't run the remaining modules without a controller.
             if not controller.is_alive():
@@ -361,7 +363,7 @@ def main():
                 controller.close()
         except Exception as err:
             log.debug("Failed to close controller: %s", err)
-    return 0
+    return status
 
 
 def lookup_destinations(args, module):
@@ -480,6 +482,9 @@ def run_module(module_name, args, controller, socks_port, stats):
     stats.total_circuits += count
 
     if count < 1:
+        if hasattr(module, "teardown"):
+            log.debug("Calling module's teardown() function.")
+            module.teardown()
         raise error.ExitSelectionError("Exit selection yielded %d exits "
                                        "but need at least one." % count)
 

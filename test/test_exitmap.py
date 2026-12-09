@@ -1,4 +1,5 @@
 import argparse
+import logging
 import subprocess
 import sys
 import time
@@ -83,6 +84,33 @@ def test_select_exits_lowercase_fingerprints(args, modules, tmp_path):
             argparse.Namespace(**lowercase_args), modules
         )
         assert [fingerprint] == list(exits)
+
+
+def test_run_module_teardown_without_exits(args, stats_obj, monkeypatch):
+    module = Mock()
+    monkeypatch.setitem(sys.modules, "modules.mock", module)
+    monkeypatch.setattr(exitmap, "select_exits", lambda args, module: {})
+    with pytest.raises(exitmap.error.ExitSelectionError):
+        exitmap.run_module("mock", args, Mock(), 9050, stats_obj)
+    module.teardown.assert_called_once()
+
+
+def test_main_exit_status_without_exits(args, monkeypatch):
+    # An empty tor_dir skips the checks of Tor's data directory.
+    main_args = argparse.Namespace(**dict(vars(args), tor_dir="",
+                                          first_hop=None))
+    monkeypatch.setattr(exitmap, "parse_cmd_args", lambda: main_args)
+    monkeypatch.setattr(exitmap, "bootstrap_tor", lambda args: (9050, 9051))
+    monkeypatch.setattr(exitmap.Controller, "from_port", Mock())
+    monkeypatch.setattr(exitmap.stem.connection, "authenticate", Mock())
+    monkeypatch.setattr(exitmap, "run_module", Mock(
+        side_effect=exitmap.error.ExitSelectionError("no exits")))
+    stem_logger = logging.getLogger("stem")
+    level = stem_logger.level
+    try:
+        assert 1 == exitmap.main()
+    finally:
+        stem_logger.setLevel(level)
 
 
 def test_iter_exit_relays(exit_relays, controller, stats_obj, args, caplog):
