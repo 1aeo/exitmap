@@ -28,12 +28,12 @@ classifiers = [
 Homepage = "https://gitlab.torproject.org/tpo/network-health/exitmap"
 Issues = "https://gitlab.torproject.org/tpo/network-health/exitmap/-/issues"
 
-[project.scripts]
-exitmap = "src.exitmap:main"
-
 [project.optional-dependencies]
 # flake8 includes pycodestyle (formerly pep8) and pyflakes
 dev = ["tox", "pytest", "pytest-cov", "flake8"]
+
+[tool.setuptools]
+script-files = ["bin/exitmap"]
 
 [tool.pytest.ini_options]
 log_cli = true

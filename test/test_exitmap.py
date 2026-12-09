@@ -2,6 +2,7 @@ import argparse
 import logging
 import subprocess
 import sys
+import sysconfig
 import time
 from unittest.mock import Mock
 import warnings
@@ -133,6 +134,19 @@ def test_sleep(args):
     delta = stop - start
     assert delta != 3
     assert delta > 3
+
+
+def test_exitmap_command(tmp_path, monkeypatch):
+    # pip installs bin/exitmap as the exitmap command, which removes Tor's
+    # data directory after main() calls sys.exit(1) for want of a tor
+    # executable.
+    tor_dir = tmp_path / "tor"
+    tor_dir.mkdir(mode=0o700)
+    cmd = [sysconfig.get_path("scripts") + "/exitmap", "-t", str(tor_dir),
+           "checktest"]
+    monkeypatch.setenv("PATH", "")
+    assert 1 == subprocess.run(cmd).returncode
+    assert not tor_dir.exists()
 
 
 def test_bin_exitmap_exit_status(tmp_path, monkeypatch):
