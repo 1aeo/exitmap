@@ -658,8 +658,8 @@ class TestResolveWithRetry:
         assert "NXDOMAIN" not in result["error"]
         assert "domain not found" not in result["error"].lower()
 
-    def test_reply_4_destroy_is_retried(self, mock_exit_desc, mock_torsocket):
-        """A destroyed stream is still reply 4, and it is retried."""
+    def test_reply_4_destroy_is_not_retried(self, mock_exit_desc, mock_torsocket):
+        """A destroyed stream is reply 4 on a circuit Tor has closed, so it is not retried."""
         dnshealth.setup()
         mock_socket, use_socket = mock_torsocket
         dnshealth._stream_reasons = {
@@ -669,23 +669,20 @@ class TestResolveWithRetry:
 
         def calls(domain):
             mock_socket.on_local_port(4242)
-            calls.n += 1
-            if calls.n == 1:
-                raise error.SOCKSv5Error("SOCKS Server error 4")
-            return "64.65.4.1"
+            raise error.SOCKSv5Error("SOCKS Server error 4")
 
-        calls.n = 0
         mock_socket.resolve.side_effect = calls
 
-        with use_socket(), patch.object(dnshealth.time, "sleep"):
+        with use_socket(), patch.object(dnshealth.time, "sleep") as mock_sleep:
             result = dnshealth.resolve_with_retry(
                 mock_exit_desc, "test.example.com", expected_ip="64.65.4.1", retries=2)
 
-        assert result["status"] == "success"
-        assert result["attempt"] == 2
-        assert result["error"] is None
-        assert result["stream_reason"] is None
-        assert mock_socket.resolve.call_count == 2
+        assert result["status"] == "dns_fail"
+        assert result["attempt"] == 1
+        assert result["stream_reason"] == "DESTROY"
+        assert "stream reason DESTROY" in result["error"]
+        assert mock_socket.resolve.call_count == 1
+        mock_sleep.assert_not_called()
 
     def test_empty_reason_map_still_waits(self, monkeypatch):
         """An empty map is not the same as having no map. Reply 4 waits for the event."""
@@ -1166,7 +1163,7 @@ class TestErrorPrefixesAndRetryPolicy:
     def test_reply4_torprotocol_vs_done_destroy_vs_socks_non_retryable(
         self, mock_exit_desc, mock_torsocket
     ):
-        """TORPROTOCOL stops as wrong_ip, DONE/DESTROY retry as dns_fail, SOCKS 2/7/8 stay non-retryable Tor Error."""
+        """TORPROTOCOL stops as wrong_ip, DONE retries, DESTROY stops (dns_fail), SOCKS 2/7/8 stay non-retryable Tor Error."""
         dnshealth.setup()
         mock_socket, use_socket = mock_torsocket
 
@@ -1191,8 +1188,9 @@ class TestErrorPrefixesAndRetryPolicy:
         assert proto_res["error"].startswith("DNS Error: ")
         mock_sleep.assert_not_called()
 
-        # DONE and DESTROY: retryable dns_fail with DNS Error prefix
-        for stream_reason in ("DONE", "DESTROY"):
+        # DONE: retryable dns_fail with DNS Error prefix.  DESTROY: the same
+        # dns_fail, but not retried, as Tor has closed the circuit.
+        for stream_reason, attempts in (("DONE", 2), ("DESTROY", 1)):
             mock_socket.resolve.reset_mock()
             attempt_num = [0]
 
@@ -1213,10 +1211,13 @@ class TestErrorPrefixesAndRetryPolicy:
                 )
             assert res["status"] == "dns_fail"
             assert res["stream_reason"] == stream_reason
-            assert res["attempt"] == 2
+            assert res["attempt"] == attempts
             assert res["error"].startswith("DNS Error: ")
             assert ("stream reason %s" % stream_reason) in res["error"]
-            mock_sleep.assert_called_once_with(dnshealth.RETRY_DELAY)
+            if attempts == 2:
+                mock_sleep.assert_called_once_with(dnshealth.RETRY_DELAY)
+            else:
+                mock_sleep.assert_not_called()
 
         # SOCKS 2/7/8: non-retryable Tor Error prefix, stream_reason stays None
         dnshealth._stream_reasons = None

@@ -34,7 +34,9 @@ Modes:
 Reply 4 is retried like other transient failures, within MAX_RETRIES and
 HARD_TIMEOUT. A CLOSED stream whose reason is TORPROTOCOL means Tor
 rejected a private or internal answer. That attempt is reported as
-wrong_ip and is not retried.
+wrong_ip and is not retried. A CLOSED stream whose reason is DESTROY
+means Tor closed the circuit, and a retry over that circuit cannot be
+attached. That attempt is reported as dns_fail and is not retried either.
 
 Usage:
     exitmap dnshealth                 # Wildcard mode (default)
@@ -115,7 +117,8 @@ _SOCKS_ERROR_MESSAGES = {
 }
 
 # SOCKS5 error codes that will not succeed on retry (policy / unsupported command or ATYP).
-# Code 4 is retried unless TORPROTOCOL indicates a rejected private address.
+# Code 4 is retried unless the stream reason is TORPROTOCOL (a rejected private
+# address) or DESTROY (Tor closed the circuit).
 _NON_RETRYABLE_SOCKS_CODES = frozenset({2, 7, 8})
 
 # Regex to extract SOCKS error code (compiled once)
@@ -350,7 +353,8 @@ def resolve_with_retry(exit_desc, domain, expected_ip=None, retries=MAX_RETRIES,
     """Resolve domain through exit relay with retry logic.
 
     Reply 4 is retried. A TORPROTOCOL stream reason is a rejected private
-    address: wrong_ip, and not retried.
+    address: wrong_ip, and not retried. A DESTROY stream reason means Tor
+    closed the circuit: dns_fail, and not retried.
     """
     exit_url = exiturl(exit_desc.fingerprint)
     result = _make_result(exit_desc, domain, expected_ip, first_hop=first_hop)
@@ -450,6 +454,10 @@ def resolve_with_retry(exit_desc, domain, expected_ip=None, retries=MAX_RETRIES,
                 result["stream_reason"] = reason
                 if reason == "TORPROTOCOL":
                     status = "wrong_ip"
+                    retryable = False
+                elif reason == "DESTROY":
+                    # Every attempt uses this module process's circuit, which
+                    # Tor has closed, so a new stream cannot be attached.
                     retryable = False
                 if reason:
                     error_msg = _fmt_with_hop(
