@@ -21,6 +21,7 @@
 
 import unittest
 import socket
+import socks
 import sys
 
 import pytest
@@ -60,6 +61,25 @@ def test_getaddrinfo():
             ("check.torproject.org", 443),
         )
     ] == addr
+
+
+def test_monkeypatched_socket_sends_queue_once(monkeypatch):
+    # Every connection must put its message on the queue once, however many
+    # connections the module process opened before.
+    sent = []
+    monkeypatch.setattr(torsocks, "send_queue", sent.append)
+    # Leave out the SOCKS handshake: there is no Tor to talk to.
+    monkeypatch.setitem(socks.socksocket._proxy_negotiators, socks.SOCKS5,
+                        lambda *args: None)
+    # MonkeyPatchedSocket sets PySocks' default proxy and does not reset it.
+    monkeypatch.setattr(socks.socksocket, "default_proxy",
+                        socks.socksocket.default_proxy)
+    with torsocks.MonkeyPatchedSocket(None, 42, 9050):
+        for _ in range(3):
+            with torsocks.torsocket() as sock:
+                # What PySocks' connect() does after connecting to Tor.
+                sock._proxy_negotiators[socks.SOCKS5](sock, "192.0.2.1", 80)
+    assert 3 == len(sent)
 
 
 if __name__ == '__main__':
