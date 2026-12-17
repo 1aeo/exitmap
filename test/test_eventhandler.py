@@ -2,13 +2,17 @@
 
 import logging
 import sys
+import types
 from unittest.mock import Mock, patch
 
 import pytest
+import stem.descriptor
 import stem.response
 
 sys.path.insert(0, 'src/')
 import eventhandler
+import relayselector
+
 
 FIRST_HOP, EXIT_RELAY = "A" * 40, "B" * 40
 # The path of our circuits once they are built.
@@ -159,3 +163,39 @@ def test_new_circuit_reports_module_process_which_cannot_start(handler,
                for message in caplog.messages)
     # main() exits with 1.
     assert handler.failed
+
+
+def probe_nothing(exit_desc, run_python_over_tor, run_cmd_over_tor, **kwargs):
+    pass
+
+
+# Python 3.12 and later warn when exitmap forks while other threads run.
+@pytest.mark.filterwarnings("ignore:This process .* is multi-threaded")
+def test_new_circuit_starts_module_process_without_destinations(
+        stats_obj, tor_dir, cached_descriptors_path):
+    # Without destinations, get_exits() maps every exit relay to an instance
+    # of a local class, which cannot be pickled.  So a module process can
+    # start only with the start method fork, not with forkserver, which is
+    # Python 3.14's default on Linux and pickles the Process object.
+    exits = relayselector.get_exits(tor_dir)
+    exit_fpr = sorted(exits)[0]
+    controller = Mock()
+    controller.get_server_descriptor.return_value = next(
+        desc for desc in stem.descriptor.parse_file(
+            cached_descriptors_path, "server-descriptor 1.0")
+        if desc.fingerprint == exit_fpr)
+    stats_obj.total_circuits = 1
+    handler = eventhandler.EventHandler(
+        controller, types.SimpleNamespace(probe=probe_nothing), 9050,
+        stats_obj, exit_destinations=exits, target_host=None,
+        target_port=None)
+    event = stem.response.ControlMessage.from_str(
+        "650 CIRC 8 BUILT $%s~a,$%s~b PURPOSE=GENERAL\r\n"
+        % (FIRST_HOP, exit_fpr))
+    stem.response.convert("EVENT", event)
+    try:
+        handler.new_circuit(event)
+        # The module process reports back, and the scan is done.
+        assert handler.finished_event.wait(timeout=5)
+    finally:
+        handler.shutdown()
