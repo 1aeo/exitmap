@@ -186,6 +186,12 @@ def parse_cmd_args():
                              "is used as first hop.  This relay should be "
                              "under your control.")
 
+    parser.add_argument("-r", "--reliable-first-hop", action="store_true",
+                        help="Only use fast, stable and authority-measured "
+                             "guards with a consensus bandwidth of at least "
+                             "5000 KB/s as random first hops.  By default, "
+                             "all relays in the consensus are used.")
+
     parser.add_argument("-o", "--logfile", type=str, default=None,
                         help="Filename to which log output should be written "
                              "to.")
@@ -225,7 +231,15 @@ def parse_cmd_args():
 
     parser.set_defaults(**defaults)
 
-    return parser.parse_args(remaining_argv)
+    args = parser.parse_args(remaining_argv)
+
+    # argparse cannot check this for us, as the first hop might be set in the
+    # configuration file.
+    if args.first_hop and args.reliable_first_hop:
+        parser.error("-r/--reliable-first-hop cannot be used together with "
+                     "-i/--first-hop")
+
+    return args
 
 
 def get_modules():
@@ -489,7 +503,8 @@ def run_module(module_name, args, controller, socks_port, stats):
     if count < 1:
         if hasattr(module, "teardown"):
             log.debug("Calling module's teardown() function.")
-            module.teardown()
+            module.teardown(**util.accepted_kwargs(module.teardown,
+                                                   stats=stats))
         raise error.ExitSelectionError("Exit selection yielded %d exits "
                                        "but need at least one." % count)
 
@@ -547,7 +562,25 @@ def iter_exit_relays(exit_relays, controller, stats, args):
 
     before = datetime.datetime.now()
     cached_consensus_path = os.path.join(args.tor_dir, "cached-consensus")
-    fingerprints = relayselector.get_fingerprints(cached_consensus_path)
+    if args.reliable_first_hop:
+        fingerprints = relayselector.get_fingerprints(
+            cached_consensus_path,
+            include_flags={stem.Flag.GUARD, stem.Flag.STABLE, stem.Flag.FAST,
+                           stem.Flag.RUNNING, stem.Flag.VALID},
+            exclude_flags={stem.Flag.BADEXIT},
+            min_bandwidth_kb=5000,
+            require_measured_relays=True)
+        # We need two of them, as an exit relay is not its own first hop.
+        if len(fingerprints) > 1:
+            log.info("Using %d reliable guards for first hop.",
+                     len(fingerprints))
+        else:
+            log.warning("Fewer than two reliable guards in the consensus.  "
+                        "Using all relays as first hops.")
+            fingerprints = relayselector.get_fingerprints(
+                cached_consensus_path)
+    else:
+        fingerprints = relayselector.get_fingerprints(cached_consensus_path)
     count = len(exit_relays)
 
     # Start building a circuit for every exit relay we got.
@@ -577,11 +610,11 @@ def iter_exit_relays(exit_relays, controller, stats, args):
         assert len(hops) > 1
 
         try:
-            controller.new_circuit(hops)
+            circuit_id = controller.new_circuit(hops)
+            stats.pending_circuits[circuit_id] = hops
         except stem.ControllerError as err:
             stats.failed_circuits += 1
-            log.debug("Circuit with exit relay \"%s\" could not be "
-                      "created: %s", exit_relay, err)
+            stats.record_failed_circuit(hops, "CREATION_FAILED (%s)" % err)
 
         if i != (count - 1):
             sleep(args.build_delay, args.delay_noise)

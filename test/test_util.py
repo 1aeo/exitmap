@@ -21,8 +21,10 @@
 Implements unit tests.
 """
 
+import functools
 import os
 import unittest
+from unittest.mock import Mock, patch
 import sys
 sys.path.insert(0, 'src/')
 import util
@@ -112,6 +114,50 @@ def test_dump_to_file(tmp_path):
     fn = util.dump_to_file(blurb, exit_fpr)
     print(fn)
     assert os.path.isfile(fn)
+
+
+def test_accepted_kwargs():
+    def old(exit_desc, destinations):
+        pass
+
+    def named(exit_desc, first_hop):
+        pass
+
+    def keyword_only(*, exit_desc, first_hop):
+        pass
+
+    def any_keyword(exit_desc, **kwargs):
+        pass
+
+    def positional_only(first_hop=None, /):
+        pass
+
+    def wrap(func):
+        @functools.wraps(func)
+        def wrapper(*args, **kwargs):
+            return func(*args, **kwargs)
+        return wrapper
+
+    class Old(object):
+        def __call__(self, exit_desc):
+            pass
+
+    class Named(object):
+        def __call__(self, exit_desc, first_hop):
+            pass
+
+    kwargs = {"first_hop": "A" * 40}
+    for func in [named, keyword_only, any_keyword, wrap(named), Named(),
+                 functools.partial(named, "descriptor"), Mock()]:
+        assert kwargs == util.accepted_kwargs(func, **kwargs)
+    for func in [old, positional_only, wrap(old), Old(),
+                 functools.partial(old, "descriptor")]:
+        assert {} == util.accepted_kwargs(func, **kwargs)
+    # Python 3.14 and later evaluate the annotations of a function when its
+    # signature is requested.  The evaluation raises, e.g., a NameError for a
+    # name which is imported for type checking only.
+    with patch.object(util.inspect, "signature", side_effect=NameError):
+        assert {} == util.accepted_kwargs(named, **kwargs)
 
 
 if __name__ == '__main__':

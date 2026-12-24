@@ -27,6 +27,7 @@ import urllib.request as urllib2
 import json
 import tempfile
 import errno
+import inspect
 
 import stem.descriptor
 
@@ -196,3 +197,20 @@ def new_request(url, data=None):
     request.add_header("Upgrade-Insecure-Requests", "1")
 
     return request
+
+
+def accepted_kwargs(func, **kwargs):
+    """
+    Return the given keyword arguments if the function accepts them, and an
+    empty dictionary otherwise.
+    """
+
+    try:
+        inspect.signature(func).bind_partial(**kwargs)
+    except Exception:
+        # The function does not take the arguments, or the signature of the
+        # function cannot be determined.  E.g., Python 3.14 and later
+        # evaluate the annotations here, which can raise a NameError.
+        return {}
+
+    return kwargs

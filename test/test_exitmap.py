@@ -63,6 +63,17 @@ def test_parse_cmd_args_config_booleans(tmp_path, monkeypatch):
         exitmap.parse_cmd_args()
 
 
+def test_parse_cmd_args_reliable_first_hop(tmp_path, monkeypatch, capsys):
+    config_file = tmp_path / "exitmaprc"
+    config_file.write_text("[Defaults]\nfirst_hop = %s\n" % ("A" * 40))
+    monkeypatch.setattr(
+        sys, "argv", ["exitmap.py", "-f", str(config_file), "-r", "checktest"]
+    )
+    with pytest.raises(SystemExit):
+        exitmap.parse_cmd_args()
+    assert "cannot be used together with -i" in capsys.readouterr().err
+
+
 def test_select_exits(args, modules):
     for module in ["checktest"]:  # modules:
         exits = exitmap.select_exits(args, modules)
@@ -94,6 +105,25 @@ def test_run_module_teardown_without_exits(args, stats_obj, monkeypatch):
     with pytest.raises(exitmap.error.ExitSelectionError):
         exitmap.run_module("mock", args, Mock(), 9050, stats_obj)
     module.teardown.assert_called_once()
+
+
+def test_run_module_passes_stats_if_teardown_accepts_them(args, stats_obj,
+                                                          monkeypatch):
+    calls = []
+
+    def old_teardown():
+        calls.append("no arguments")
+
+    def new_teardown(stats):
+        calls.append(stats)
+
+    monkeypatch.setattr(exitmap, "select_exits", lambda args, module: {})
+    for teardown in [old_teardown, new_teardown]:
+        monkeypatch.setitem(sys.modules, "modules.mock",
+                            Mock(teardown=teardown))
+        with pytest.raises(exitmap.error.ExitSelectionError):
+            exitmap.run_module("mock", args, Mock(), 9050, stats_obj)
+    assert ["no arguments", stats_obj] == calls
 
 
 def test_run_module_which_cannot_be_loaded(args, stats_obj):
@@ -140,11 +170,48 @@ def test_iter_exit_relays(exit_relays, controller, stats_obj, args, caplog):
     assert log_info_expected in caplog.text
 
 
+def test_iter_exit_relays_reliable_first_hop(stats_obj, args, caplog):
+    args = argparse.Namespace(**vars(args))
+    args.first_hop = None
+    args.reliable_first_hop = True
+    exitmap.iter_exit_relays([args.exit], Mock(), stats_obj, args)
+    assert "Using 3163 reliable guards for first hop." in caplog.text
+
+
+def test_iter_exit_relays_no_reliable_first_hop(stats_obj, args, monkeypatch):
+    args = argparse.Namespace(**vars(args))
+    args.first_hop = None
+    args.reliable_first_hop = True
+    # Only the exit relay itself passes the filters.
+    monkeypatch.setattr(
+        exitmap.relayselector, "get_fingerprints",
+        lambda path, **filters: [args.exit] if filters else ["A" * 40]
+    )
+    controller = Mock()
+    exitmap.iter_exit_relays([args.exit], controller, stats_obj, args)
+    controller.new_circuit.assert_called_once_with(["A" * 40, args.exit])
+
+
 def test_iter_exit_relays_controller_not_alive(stats_obj, args):
     controller = Mock()
     controller.is_alive.return_value = False
     exitmap.iter_exit_relays([args.exit], controller, stats_obj, args)
     controller.new_circuit.assert_not_called()
+
+
+def test_iter_exit_relays_remembers_circuits(stats_obj, args):
+    hops = [args.first_hop, args.exit]
+    controller = Mock()
+    controller.new_circuit.return_value = "23"
+    exitmap.iter_exit_relays([args.exit], controller, stats_obj, args)
+    assert {"23": hops} == stats_obj.pending_circuits
+
+    controller.new_circuit.side_effect = exitmap.stem.ControllerError("foo")
+    exitmap.iter_exit_relays([args.exit], controller, stats_obj, args)
+    assert {
+        args.exit: {"first_hop": args.first_hop,
+                    "reason": "CREATION_FAILED (foo)"}
+    } == stats_obj.failed_circuit_relays
 
 
 def test_sleep(args):

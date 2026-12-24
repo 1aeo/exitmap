@@ -26,6 +26,7 @@ import threading
 import multiprocessing
 import logging
 import queue
+import time
 import stem
 from stem import StreamStatus
 from stem import CircStatus
@@ -38,6 +39,10 @@ import command
 import util
 
 log = logging.getLogger(__name__)
+
+# After the last circuit request, wait() gives up once nothing has come in on
+# the IPC queue for this many seconds.
+IDLE_TIMEOUT = 600
 
 
 def get_relay_desc(controller, fpr):
@@ -140,7 +145,7 @@ class Attacher(object):
 
 def module_call(queue, module, circ_id, socks_port,
                 exit_desc, run_cmd_over_tor, destinations,
-                target_host, target_port):
+                target_host, target_port, first_hop):
     """
     Run the module and then inform the event handler.
 
@@ -182,7 +187,8 @@ def module_call(queue, module, circ_id, socks_port,
             run_cmd_over_tor=run_cmd_over_tor,
             destinations=destinations,
             target_host=target_host,
-            target_port=target_port
+            target_port=target_port,
+            **util.accepted_kwargs(module, first_hop=first_hop)
         )
     except KeyboardInterrupt:
         log.debug("Ignoring `KeyboardInterrupt`")
@@ -250,6 +256,7 @@ class EventHandler(object):
 
             try:
                 item = self.queue.get()
+                self.last_message = time.monotonic()
                 # Sentinel value signals shutdown
                 if item is None:
                     log.debug("IPC queue received shutdown signal.")
@@ -282,7 +289,11 @@ class EventHandler(object):
                 except Exception as err:
                     log.debug("Exception while getting/closing circuit: %s!", err)
 
-                self.stats.finished_streams += 1
+                with self.check_finished_lock:
+                    # Once the scan is over, e.g. because wait() gave up on
+                    # this process, it is not counted.
+                    if not self.already_finished:
+                        self.stats.finished_streams += 1
                 self.stats.print_progress()
                 self.check_finished()
             else:
@@ -307,13 +318,12 @@ class EventHandler(object):
 
             # Did all circuits either build or fail?
             circs_done = ((self.stats.failed_circuits +
-                           self.stats.successful_circuits) ==
+                           self.stats.successful_circuits) >=
                           self.stats.total_circuits)
 
-            # Was every built circuit attached to a stream?
+            # Did the module finish for every built circuit?
             streams_done = (self.stats.finished_streams >=
-                            (self.stats.successful_circuits -
-                             self.stats.failed_circuits))
+                            self.stats.successful_circuits)
 
             log.debug("failedCircs=%d, builtCircs=%d, totalCircs=%d, "
                       "finishedStreams=%d",
@@ -335,10 +345,33 @@ class EventHandler(object):
         """
         Wait for the scan to finish.
         """
+        # Only the time since all circuits were requested counts.
+        self.last_message = time.monotonic()
         # Nobody notifies us if the controller dies, so check that regularly.
         while not self.finished_event.wait(timeout=1):
             if not self.controller.is_alive():
                 self.check_finished()
+                break
+            # A module process which hangs or was killed never reports back.
+            if time.monotonic() - self.last_message >= IDLE_TIMEOUT:
+                with self.check_finished_lock:
+                    # The scan is over, so count nothing which is reported
+                    # from now on.
+                    self.already_finished = True
+                    self.finished_event.set()
+                    # All modules of a run share the statistics, so count the
+                    # circuits as failed and the module processes as finished,
+                    # or the next module would wait for them again.
+                    circuits = max(0, self.stats.total_circuits -
+                                   self.stats.failed_circuits -
+                                   self.stats.successful_circuits)
+                    self.stats.failed_circuits += circuits
+                    modules = max(0, self.stats.successful_circuits -
+                                  self.stats.finished_streams)
+                    self.stats.finished_streams += modules
+                log.warning("No message on the IPC queue for %d seconds.  No "
+                            "longer waiting for %d circuit(s) and %d module "
+                            "process(es).", IDLE_TIMEOUT, circuits, modules)
                 break
 
     def shutdown(self):
@@ -364,7 +397,8 @@ class EventHandler(object):
 
         if hasattr(self.module, "teardown"):
             log.debug("Calling module's teardown() function.")
-            self.module.teardown()
+            self.module.teardown(**util.accepted_kwargs(self.module.teardown,
+                                                        stats=self.stats))
 
         log.info(self.stats)
 
@@ -409,7 +443,20 @@ class EventHandler(object):
                       ",".join(circ_event.build_flags or ["none"]))
             return
 
-        self.stats.update_circs(circ_event)
+        # A circuit which we did not create for this module, e.g. one of an
+        # earlier module which Tor reports after wait() gave up on it.
+        if (circ_event.status in [CircStatus.BUILT] and
+                circ_event.path[-1][0] not in self.exit_destinations):
+            log.debug("Ignoring circuit %s which we did not create.",
+                      circ_event.id)
+            return
+
+        with self.check_finished_lock:
+            # Once the scan is over, e.g. because wait() gave up on this
+            # circuit, neither count it nor start a module process for it.
+            if self.already_finished:
+                return
+            self.stats.update_circs(circ_event)
         self.check_finished()
 
         if circ_event.status not in [CircStatus.BUILT]:
@@ -450,7 +497,8 @@ class EventHandler(object):
             run_cmd_over_tor,
             self.exit_destinations[exit_fpr],
             self.target_host,
-            self.target_port
+            self.target_port,
+            circ_event.path[0][0]
         ))
         proc.daemon = True
         # A process which is forked while another thread is writing a log

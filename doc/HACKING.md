@@ -23,7 +23,7 @@ From an implementation point of view, there are two types of modules:
 
 The function signature of modules is:
 
-    def probe(exit_desc, target_host, target_port, run_python_over_tor, run_cmd_over_tor)
+    def probe(exit_desc, target_host, target_port, run_python_over_tor, run_cmd_over_tor, **kwargs)
 
 The arguments are:
 
@@ -42,6 +42,14 @@ The arguments are:
    (as subsequent arguments).  The command's network interaction is then routed
    over Tor using `torsocks`.
 
+6. `**kwargs`: Further keyword arguments, which your module does not have to
+   use.  `Exitmap` passes all arguments as keyword arguments.  Besides the five
+   arguments above, `exitmap` passes `destinations`, which `get_exits()` in
+   src/relayselector.py determines for the exit relay, and `first_hop`, the
+   fingerprint of the first hop of the circuit to the exit relay.  `Exitmap`
+   passes `first_hop` only if `probe()` has a parameter of that name or accepts
+   `**kwargs`.
+
 Finally, you must define the global variable `destinations` in your module.  It
 determines the default destinations---as tuples---your module will connect to.
 `Exitmap` must know this to select exit relays whose exit policy matches your
@@ -54,3 +62,11 @@ If `target_host` and/or a  `target_port` are defined in the command line, values
     destinations = None
 
 In that case, all available relays will be selected without influence of the target host and port.
+
+Your module can also define a function `teardown()`.  `Exitmap` calls
+`teardown()` when the scan with your module is over, and also if no exit relay
+was selected for the scan.  `Exitmap` passes the `Statistics` object (see
+src/stats.py) as keyword argument `stats` only if `teardown()` has a parameter
+of that name or accepts `**kwargs`.  All modules of a run share the
+`Statistics` object, so the counters of the object include the scans of the
+modules which ran before yours.
